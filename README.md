@@ -18,3 +18,10 @@ Domain: cabinwindow.com
 3. Paste the first prompt from `docs/first-tasks.md`.
 
 The clickable prototype of the app: https://claude.ai/artifact/YCMchAPeKYzxoaFYX7b3S9
+
+## Run the waitlist on your Mac
+
+1. In the VS Code terminal, in this folder: `npm install`, then `npm run dev`.
+2. Open http://127.0.0.1:8788 to see the site and join.
+3. Open http://127.0.0.1:8788/admin to see who joined. Your browser asks for a name and password: type anything as the name, and paste the `ADMIN_SECRET` value from the `.dev.vars` file as the password. That file stays on your Mac and is never uploaded to GitHub.
+4. `npm test` runs the checks.
