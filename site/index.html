@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CabinWindow: fare-drop alerts for every cabin, with a buying window</title>
-<meta name="description" content="Alerts when fares drop on your routes, in economy, premium economy, business or first, with an honest estimate of how long the price will last.">
+<title>CabinWindow: know when to buy. Fare-drop alerts with a window to buy in</title>
+<meta name="description" content="CabinWindow uses fare data to tell you when to buy: an alert the moment a price drops on your route, with a window to buy in.">
 <meta name="theme-color" content="#0E1420">
 <link rel="icon" href="/mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,26 +44,16 @@
 
   /* Hero */
   .hero { padding:56px 0 72px; position:relative; overflow:hidden;
-    background:radial-gradient(1200px 260px at 50% 100%, rgba(232,179,75,.16), transparent 70%),
-               linear-gradient(180deg, #1A2944 0%, #24395C 60%, #2F4770 100%); }
+    background:linear-gradient(180deg, #1A2741 0%, #1F3050 100%); }
   .hero .wrap { position:relative; z-index:1; }
   .hero .wrap { display:grid; gap:48px; align-items:center; }
-  @media (min-width: 960px) { .hero .wrap { grid-template-columns:1.1fr .9fr; } .hero { padding:88px 0 104px; } }
-  .lead { font-size:19px; max-width:34em; margin-top:20px; }
+  @media (min-width: 960px) { .hero .wrap { grid-template-columns:1fr 1.05fr; } .hero { padding:88px 0 104px; } }
+  .lead { font-size:19px; max-width:32em; margin-top:20px; }
+  .facts { list-style:none; padding:0; margin:24px 0 0; display:grid; gap:8px; color:var(--ink); font-size:15px; }
+  .facts li { display:grid; grid-template-columns:20px 1fr; gap:10px; align-items:start; }
+  .facts li::before { content:""; width:8px; height:8px; margin:8px 0 0 4px; border-radius:50%; background:var(--muted); }
   .cabins { display:flex; flex-wrap:wrap; gap:8px; margin-top:24px; padding:0; list-style:none; }
   .cabins li { font-size:14px; color:var(--muted); border:1px solid var(--line); background:transparent; border-radius:999px; padding:6px 14px; }
-
-  /* A plane crossing the sky behind the headline */
-  .flight { position:absolute; left:0; top:18px; width:100%; height:40px; pointer-events:none; z-index:0; }
-  .plane { position:absolute; left:0; top:0; display:flex; align-items:center; transform:translateX(-260px); animation:fly 26s linear infinite; }
-  .trail { width:220px; height:2px; border-radius:2px; background:linear-gradient(90deg, rgba(242,244,248,0), rgba(242,244,248,.55)); margin-right:-4px; }
-  .plane svg { width:34px; height:34px; color:#F2F4F8; filter:drop-shadow(0 2px 6px rgba(5,9,16,.5)); }
-  @keyframes fly { 0% { transform:translate(-260px, 22px); } 100% { transform:translate(calc(100vw + 40px), 0); } }
-  .cloud { position:absolute; left:-40%; height:38px; width:70%; border-radius:999px; background:rgba(242,244,248,.16); filter:blur(10px); animation:drift 40s linear infinite; pointer-events:none; }
-  .cloud.c1 { bottom:70px; }
-  .cloud.c2 { bottom:34px; width:55%; height:30px; animation-duration:55s; animation-delay:-20s; opacity:.8; }
-  @keyframes drift { from { transform:translateX(0); } to { transform:translateX(220%); } }
-  @media (prefers-reduced-motion: reduce) { .plane, .cloud { animation:none; } .flight { display:none; } }
 
   /* Waitlist form */
   .join { margin-top:32px; background:rgba(24,35,58,.92); box-shadow:0 30px 60px -30px rgba(5,9,16,.6); border:1px solid var(--line); border-radius:20px; padding:20px; display:grid; gap:14px; max-width:560px; }
@@ -88,30 +78,29 @@
   #status { min-height:1.5em; color:var(--ink); font-size:15px; }
   small { color:var(--muted); font-size:13px; line-height:1.5; }
 
-  /* Phone with a sample alert */
-  /* The aircraft window: a night sky lightening to dawn at the horizon, the alert floating in it */
-  .porthole { justify-self:center; width:min(100%, 380px); padding:14px; border-radius:999px; background:linear-gradient(160deg, #2A3650, #18202F 60%); box-shadow:0 50px 90px -40px rgba(0,0,0,.8), inset 0 1px 0 rgba(242,244,248,.08); }
-  .glass { border-radius:999px; padding:112px 24px 150px; position:relative; overflow:hidden;
-    background:
-      radial-gradient(130% 34% at 50% 100%, var(--dawn), transparent 72%),
-      radial-gradient(1px 1px at 30% 12%, rgba(242,244,248,.7), transparent), radial-gradient(1px 1px at 68% 8%, rgba(242,244,248,.5), transparent), radial-gradient(1.5px 1.5px at 54% 18%, rgba(242,244,248,.6), transparent),
-      linear-gradient(180deg, var(--sky-high) 0%, var(--sky-mid) 48%, var(--sky-low) 100%);
-    box-shadow:inset 0 0 0 1px rgba(242,244,248,.06), inset 0 18px 40px rgba(0,0,0,.45); }
-  .glass::after { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(115deg, rgba(242,244,248,.07) 0 22%, transparent 22% 100%); pointer-events:none; }
-  .screen { display:grid; gap:10px; position:relative; z-index:1; }
-  .sample { justify-self:center; font-size:12px; font-weight:600; color:var(--ink); background:rgba(14,20,32,.7); border:1px solid rgba(242,244,248,.16); border-radius:999px; padding:2px 10px; }
-  .notif { background:rgba(24,32,47,.88); backdrop-filter:blur(6px); border:1px solid rgba(242,244,248,.08); border-radius:20px; padding:16px; display:grid; gap:8px; }
-  .notif.lead-card { border-color:rgba(74,222,128,.45); }
-  .nrow { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
-  .route { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:20px; }
-  .chip { font-size:13px; font-weight:600; color:var(--green); background:rgba(74,222,128,.12); border-radius:999px; padding:2px 10px; white-space:nowrap; }
-  .price { font-family:"Space Grotesk", sans-serif; font-size:34px; font-weight:700; line-height:1; }
-  .was { font-size:15px; color:var(--muted); font-family:Inter, sans-serif; font-weight:400; }
+  /* The evidence panel: one route's price history, judged by the real rules */
+  .panel { margin:0; background:#121B2D; border:1px solid var(--line); border-radius:20px; padding:24px; display:grid; gap:18px; box-shadow:0 40px 80px -40px rgba(5,9,16,.8); font-variant-numeric:tabular-nums; }
+  .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .route { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:22px; }
   .meta { font-size:13px; color:var(--muted); }
-  .label { font-size:13px; font-weight:500; color:var(--muted); }
-  .big { font-family:"Space Grotesk", sans-serif; font-size:24px; font-weight:700; }
-  .spark { width:100%; height:56px; display:block; }
-  .fake-btn { background:rgba(14,20,32,.6); color:var(--ink); border:1px solid rgba(242,244,248,.18); border-radius:12px; text-align:center; font-weight:600; padding:12px; font-size:15px; }
+  .tag { font-size:12px; font-weight:600; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:3px 10px; white-space:nowrap; }
+  .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .stats div { background:#121B2D; padding:12px 14px; display:grid; gap:2px; }
+  .stats b { font-family:"Space Grotesk", sans-serif; font-size:clamp(20px, 2.6vw, 26px); font-weight:700; }
+  .stats .down { color:var(--green); }
+  #chart { width:100%; height:auto; display:block; overflow:visible; }
+  #chart .grid line { stroke:#26324A; }
+  #chart text { fill:#8592A8; font:12px Inter, sans-serif; }
+  #chart .line { fill:none; stroke:#C9D2E0; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  @media (prefers-reduced-motion: no-preference) { #chart .line { stroke-dasharray:1; stroke-dashoffset:1; animation:draw 1.8s ease-out .2s forwards; } #chart .end { opacity:0; animation:show .3s ease-out 2s forwards; } }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @keyframes show { to { opacity:1; } }
+  .legend { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; color:var(--muted); }
+  .legend span { display:inline-flex; align-items:center; gap:8px; }
+  .key { width:18px; height:0; border-top:2px dashed #A9B4C6; }
+  .key.zone { height:10px; border:0; background:rgba(74,222,128,.16); border-radius:2px; }
+  .window { border-top:1px solid var(--line); padding-top:16px; display:grid; gap:4px; }
+  .window b { font-family:"Space Grotesk", sans-serif; font-size:22px; }
 
   /* Sections */
   .band { padding:96px 0; }
@@ -119,7 +108,8 @@
   .band.alt .steps li, .band.alt .why div, .band.alt .plan-card { background:var(--card); }
   .head { display:grid; gap:12px; max-width:640px; margin-bottom:40px; }
   .steps { list-style:none; margin:0; padding:0; display:grid; gap:16px; counter-reset:s; }
-  @media (min-width: 860px) { .steps { grid-template-columns:repeat(3, 1fr); } }
+  @media (min-width: 700px) { .steps { grid-template-columns:repeat(2, 1fr); } }
+  @media (min-width: 1080px) { .steps { grid-template-columns:repeat(4, 1fr); } }
   .steps li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:24px; display:grid; gap:10px; align-content:start; }
   .steps li::before { content:counter(s); font-family:"Space Grotesk", sans-serif; font-weight:700; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:var(--raised); color:var(--ink); border:1px solid var(--line); }
   .why { display:grid; gap:16px; }
@@ -148,7 +138,7 @@
   details[open] summary::after { content:"–"; }
   details p { padding:0 0 20px; max-width:40em; }
 
-  .final { text-align:center; padding:96px 0; background:radial-gradient(900px 300px at 50% 100%, rgba(232,179,75,.14), transparent 70%), linear-gradient(180deg, var(--page), #2A4068); }
+  .final { text-align:center; padding:96px 0; background:radial-gradient(900px 300px at 50% 100%, rgba(232,179,75,.08), transparent 70%), linear-gradient(180deg, var(--page), #22365A); }
   .final .wrap { display:grid; gap:20px; justify-items:center; }
   footer { background:var(--ground); padding:28px 0 40px; }
   footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center; }
@@ -161,7 +151,7 @@
   <polyline points="15,17.5 21.5,24 26,20 33,31.5" fill="none" stroke="#E8B34B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="33" cy="31.5" r="3.2" fill="#4ADE80"/></svg><span>Cabin<span class="brand-w">Window</span></span></a>
     <nav aria-label="Page">
-      <a href="#how">How it works</a>
+      <a href="#how">How we decide</a>
       <a href="#plans">Plans</a>
       <a href="#faq">Questions</a>
       <a class="button small" href="#join">Join the waitlist</a>
@@ -171,12 +161,15 @@
 
 <main>
   <div class="hero">
-    <div class="flight" aria-hidden="true"><div class="plane"><span class="trail"></span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 11.2 14 9.6 10.6 3.2a.9.9 0 0 0-.8-.5H8.6l1.9 6.4-5.3-.6-1.6-2.2h-1l.9 3.7-.9 3.7h1l1.6-2.2 5.3-.6-1.9 6.4h1.2c.3 0 .6-.2.8-.5L14 14.4l7.5-1.6c.8-.2.8-1.4 0-1.6z"/></svg></div></div>
     <div class="wrap">
       <div>
-        <h1>Your seat, when the price drops.</h1>
-        <p class="lead">CabinWindow watches fares on the routes you fly, in the cabin you choose. When one drops, you hear about it at once, with an honest estimate of how long you have to buy.</p>
-        <ul class="cabins" aria-label="Cabins we watch"><li>Economy</li><li>Premium economy</li><li>Business</li><li>First</li></ul>
+        <h1>Know when to buy.</h1>
+        <p class="lead">We use fare data to tell you when to buy. The moment a price drops on your route, you get an alert with a window to buy in: how long the lower price is likely to last, and how sure we are.</p>
+        <ul class="facts">
+          <li>Licensed airline fare data, checked several times a day</li>
+          <li>Judged against 14 days of price history for your route and cabin</li>
+          <li>Economy, premium economy, business and first</li>
+        </ul>
 
         <section class="join" id="join" aria-labelledby="join-title">
           <h2 id="join-title">Coming soon. Join the waitlist.</h2>
@@ -204,39 +197,39 @@
         <a class="link" href="/app/">Preview the app with sample data</a>
       </div>
 
-      <div class="porthole" role="img" aria-label="Example alert seen through an aircraft window, sample data: Denver to London, business, $2,640, usually $4,840, about 10 hours left, medium confidence.">
-        <div class="glass"><span class="cloud c1" aria-hidden="true"></span><span class="cloud c2" aria-hidden="true"></span><div class="screen" aria-hidden="true">
-          <span class="sample">Sample data</span>
-          <div class="notif lead-card">
-            <div class="nrow"><span class="route">DEN → LHR</span><span class="chip">Down 45%</span></div>
-            <div class="price">$2,640 <span class="was">usually $4,840</span></div>
-            <svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none">
-              <polyline points="0,14 25,18 50,11 75,16 100,12 125,19 150,13 175,17 200,12 225,16 250,14 275,40 300,48" fill="none" stroke="#A9B4C6" stroke-width="2" stroke-linejoin="round"/>
-              <circle cx="296" cy="48" r="5" fill="#4ADE80"/>
-            </svg>
-            <div class="meta">Business, round trip in March · 6 seats left at this price</div>
-          </div>
-          <div class="notif">
-            <span class="label">How long you have</span>
-            <span class="big">About 10 hours</span>
-            <span class="meta">Confidence: medium. An estimate, not a guarantee.</span>
-          </div>
-          <div class="fake-btn">See this fare</div>
-        </div></div>
-      </div>
+      <figure class="panel" aria-labelledby="panel-cap">
+        <div class="panel-head">
+          <div><div class="route" id="p-route">DEN → LHR</div><div class="meta" id="p-trip">Business, round trip, any dates in March</div></div>
+          <span class="tag">Sample data</span>
+        </div>
+        <div class="stats">
+          <div><span class="meta">Today</span><b class="down" id="p-now">–</b></div>
+          <div><span class="meta">Usual price</span><b id="p-usual">–</b></div>
+          <div><span class="meta">Below usual</span><b class="down" id="p-pct">–</b></div>
+        </div>
+        <svg id="chart" viewBox="0 0 560 230" role="img" aria-label="Price over the last 30 days, sample data"></svg>
+        <div class="legend"><span><i class="key"></i>Usual price: middle of the last 14 days</span><span><i class="key zone"></i>Drop zone: 15% or more below usual</span></div>
+        <div class="window">
+          <span class="meta">Your window to buy</span>
+          <b id="p-window">–</b>
+          <span class="meta" id="p-basis">–</span>
+        </div>
+        <figcaption class="meta" id="panel-cap">Sample data: made-up fares, judged by our real rules. The same example is in the app preview.</figcaption>
+      </figure>
     </div>
   </div>
 
   <section class="band alt" id="how" aria-labelledby="how-title">
     <div class="wrap">
       <div class="head">
-        <h2 id="how-title">How it works</h2>
-        <p>Set it once. We do the checking.</p>
+        <h2 id="how-title">How we decide</h2>
+        <p>The same four steps for every route and cabin. No hunches, and no alert just because a price wobbled.</p>
       </div>
       <ol class="steps">
-        <li><h3>Pick what to watch</h3><p>A route like Denver to London, or one exact flight, in the cabin you fly. Dates can be loose: "any time in March".</p></li>
-        <li><h3>We check several times a day</h3><p>Fares from licensed airline data, never copied from other sites. We learn the usual price for your route and cabin.</p></li>
-        <li><h3>You hear the moment it drops</h3><p>The new price, the usual price, seats left, and how long the lower price is likely to last.</p></li>
+        <li><h3>Check the fares</h3><p>Several times a day, for each route and cabin people watch, from licensed airline fare data. Never copied from airline or search sites.</p></li>
+        <li><h3>Learn the usual price</h3><p>The usual price is the middle of every check in the last 14 days. We only start judging once we have at least 20 checks over 7 days.</p></li>
+        <li><h3>Call a real drop</h3><p>Today's price must be at least 15% below the usual price, and a set dollar amount for your cabin. Smaller moves are noise.</p></li>
+        <li><h3>Estimate the window</h3><p>From how long past drops on the route lasted, with a confidence level that grows with each one we see. With fewer than 5, we say "not enough history yet". Always an estimate, not a guarantee.</p></li>
       </ol>
     </div>
   </section>
@@ -245,10 +238,10 @@
     <div class="wrap">
       <div class="head">
         <h2 id="why-title">Why CabinWindow</h2>
-        <p>Other alerts tell you a fare is cheap. We tell you how cheap, for how long, and how sure we are.</p>
+        <p>Other alerts tell you a fare is cheap. We show you the evidence.</p>
       </div>
       <div class="why">
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><h3>How long you have</h3><p>Most alerts say "book fast". We estimate how long the price is likely to last, with a confidence level, or say plainly when we don't know yet.</p></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><h3>How long you have</h3><p>Most alerts say "book fast". We tell you how long the lower price is likely to last, and how sure we are.</p></div>
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v9a3 3 0 0 0 3 3h7M6 20h12M16 16v4"/></svg><h3>Seats left</h3><p>When the airline's seat map shows it, we tell you how many seats are left in your cabin at that price.</p></div>
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16l20-6-8 10-2-5z"/></svg><h3>One exact flight</h3><p>Watch a route, or just the flight you want, and track its delays, gate and cancellations once you've booked.</p></div>
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><h3>Fewer, better alerts</h3><p>Only real drops: well below the usual price for your route and cabin. One tap to pause, or to ask for only big drops.</p></div>
@@ -284,7 +277,7 @@
 
   <section class="final" aria-labelledby="final-title">
     <div class="wrap">
-      <h2 id="final-title">Be first to know when it opens.</h2>
+      <h2 id="final-title">Know when to buy. Be first in when it opens.</h2>
       <a class="button" href="#join">Join the waitlist</a>
     </div>
   </section>
@@ -297,6 +290,39 @@
   </div>
 </footer>
 
+<script type="module">
+  // Draws the hero chart from the app's sample data, so every number shown follows the real rules.
+  import { WATCHES, NOW } from "/app/sample-data.js";
+  const w = WATCHES.find((x) => x.id === "den-lhr");
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const set = (id, text) => (document.getElementById(id).textContent = text);
+  const pct = Math.round((1 - w.price / w.usual) * 100);
+  set("p-now", money(w.price)); set("p-usual", money(w.usual)); set("p-pct", pct + "%");
+  const [head, ...rest] = w.window.text.split(". ");
+  set("p-window", head);
+  set("p-basis", `${rest.join(". ")} Based on how long ${w.window.basedOn} past drops on this route lasted.`);
+
+  // One point per day: the middle of that day's checks.
+  const byDay = new Map();
+  for (const o of w.history) { const d = o.seenAt.slice(0, 10); byDay.set(d, [...(byDay.get(d) ?? []), o.price]); }
+  const mid = (a) => { const s = [...a].sort((p, q) => p - q), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const pts = [...[...byDay.values()].map(mid), w.price];
+  const W = 560, H = 230, L = 52, R = 14, T = 10, B = 28;
+  const zone = w.usual * 0.85, lo = Math.min(w.price, zone) * 0.9, hi = Math.max(...pts) * 1.04;
+  const x = (i) => L + (i / (pts.length - 1)) * (W - L - R), y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const ticks = [];
+  for (let v = Math.ceil(lo / 1000) * 1000; v <= hi; v += 1000) ticks.push(v);
+  const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
+  document.getElementById("chart").innerHTML = `
+    <g class="grid">${ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${money(v)}</text>`).join("")}</g>
+    <rect x="${L}" y="${y(zone)}" width="${W - L - R}" height="${y(lo) - y(zone)}" fill="rgba(74,222,128,.10)"/>
+    <line x1="${L}" x2="${W - R}" y1="${y(w.usual)}" y2="${y(w.usual)}" stroke="#A9B4C6" stroke-dasharray="5 5" opacity=".8"/>
+    <polyline class="line" pathLength="1" points="${line}"/>
+    <g class="end"><circle cx="${x(pts.length - 1)}" cy="${y(w.price)}" r="6" fill="#4ADE80"/>
+      <text x="${x(pts.length - 1) - 12}" y="${y(w.price) + 4}" text-anchor="end" style="fill:#F2F4F8;font-weight:600">${money(w.price)} today</text></g>
+    <text x="${L}" y="${H - 6}">${Math.round((NOW - Date.parse(w.history[0].seenAt)) / 864e5)} days ago</text><text x="${W - R}" y="${H - 6}" text-anchor="end">Now</text>`;
+  document.getElementById("chart").setAttribute("aria-label", `Sample data. Price over the last 30 days, mostly near the usual ${money(w.usual)}, now ${money(w.price)}, ${pct}% below usual, inside the drop zone.`);
+</script>
 <script>
   // Sends the form to /api/waitlist and shows the server's reply in plain words.
   const form = document.getElementById("waitlist"), status = document.getElementById("status"), button = form.querySelector("button");

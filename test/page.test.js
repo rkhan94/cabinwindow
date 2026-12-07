@@ -27,3 +27,22 @@ test("no two parts of the page share an id (a clash breaks the form)", () => {
   const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
 });
+
+import { RULES } from "../src/lib/drop.js";
+
+test("the hero chart is drawn from the app's sample data, not typed-in numbers", () => {
+  assert.match(page, /import \{ WATCHES(, NOW)? \} from "\/app\/sample-data\.js"/);
+  assert.match(page, /Sample data/);
+});
+
+test("the page explains the method with the same numbers the rules use", () => {
+  assert.ok(page.includes(`${Math.round(RULES.minDropShare * 100)}% below`), "drop share");
+  assert.ok(page.includes(`${RULES.lookbackDays} days`), "lookback");
+  assert.ok(page.includes(`${RULES.minObservations} checks over ${RULES.minDays} days`), "minimum history");
+  assert.match(page, /an estimate, not a guarantee/i);
+  assert.match(page, /not enough history yet/i);
+});
+
+test("no decorative plane or cloud animation", () => {
+  assert.doesNotMatch(page, /@keyframes (fly|drift)/);
+});
