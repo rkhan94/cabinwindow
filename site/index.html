@@ -10,12 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-  :root { --ground:#0E1420; --card:#18202F; --raised:#1F2939; --line:#263146; --ink:#F2F4F8; --muted:#A9B4C6; --gold:#E8B34B; --on-gold:#1A1204; --green:#4ADE80; --wrap:1120px;
-    --ground-2:#121A29; --sky-high:#0E1420; --sky-mid:#1C2C48; --sky-low:#34496D; --dawn:rgba(232,179,75,.42); }
+  :root { --ground:#0E1420; --page:#18233A; --card:#22304A; --raised:#2B3A57; --line:#36446A; --ink:#F2F4F8; --muted:#A9B4C6; --gold:#E8B34B; --on-gold:#1A1204; --green:#4ADE80; --wrap:1120px;
+    --ground-2:#1E2A44; --sky-high:#132038; --sky-mid:#22375A; --sky-low:#3C5682; --dawn:rgba(232,179,75,.42); }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
-  body { margin:0; background:var(--ground); color:var(--ink); font:17px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  body { margin:0; background:var(--page); color:var(--ink); font:17px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
   a { color:inherit; }
   p { margin:0; color:var(--muted); }
   h1, h2, h3 { font-family:"Space Grotesk", sans-serif; margin:0; letter-spacing:-0.02em; text-wrap:balance; }
@@ -27,12 +27,12 @@
   :focus-visible { outline:3px solid var(--gold); outline-offset:3px; border-radius:6px; }
 
   /* Top bar */
-  .top { position:sticky; top:0; z-index:5; background:rgba(14,20,32,.86); backdrop-filter:blur(10px); border-bottom:1px solid rgba(38,49,70,.6); }
+  .top { position:sticky; top:0; z-index:5; background:var(--ground); border-bottom:1px solid var(--line); box-shadow:0 6px 24px rgba(5,9,16,.35); }
   .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:64px; }
   .brand { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:20px; display:inline-flex; align-items:center; gap:8px; letter-spacing:-0.01em; text-decoration:none; }
   .brand-w { color:#E8B34B; }
   .top nav { display:flex; align-items:center; gap:24px; font-size:15px; }
-  .top nav a:not(.button) { color:var(--muted); text-decoration:none; }
+  .top nav a:not(.button) { color:#D5DCE7; text-decoration:none; }
   .top nav a:not(.button):hover { color:var(--ink); }
   @media (max-width: 760px) { .top nav a:not(.button) { display:none; } }
 
@@ -43,21 +43,36 @@
   .link { color:var(--ink); font-weight:500; text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--muted); display:inline-flex; align-items:center; min-height:44px; }
 
   /* Hero */
-  .hero { padding:56px 0 72px; background:radial-gradient(900px 500px at 78% 40%, rgba(28,44,72,.7), transparent 70%); }
+  .hero { padding:56px 0 72px; position:relative; overflow:hidden;
+    background:radial-gradient(1200px 260px at 50% 100%, rgba(232,179,75,.16), transparent 70%),
+               linear-gradient(180deg, #1A2944 0%, #24395C 60%, #2F4770 100%); }
+  .hero .wrap { position:relative; z-index:1; }
   .hero .wrap { display:grid; gap:48px; align-items:center; }
   @media (min-width: 960px) { .hero .wrap { grid-template-columns:1.1fr .9fr; } .hero { padding:88px 0 104px; } }
   .lead { font-size:19px; max-width:34em; margin-top:20px; }
   .cabins { display:flex; flex-wrap:wrap; gap:8px; margin-top:24px; padding:0; list-style:none; }
   .cabins li { font-size:14px; color:var(--muted); border:1px solid var(--line); background:transparent; border-radius:999px; padding:6px 14px; }
 
+  /* A plane crossing the sky behind the headline */
+  .flight { position:absolute; left:0; top:18px; width:100%; height:40px; pointer-events:none; z-index:0; }
+  .plane { position:absolute; left:0; top:0; display:flex; align-items:center; transform:translateX(-260px); animation:fly 26s linear infinite; }
+  .trail { width:220px; height:2px; border-radius:2px; background:linear-gradient(90deg, rgba(242,244,248,0), rgba(242,244,248,.55)); margin-right:-4px; }
+  .plane svg { width:34px; height:34px; color:#F2F4F8; filter:drop-shadow(0 2px 6px rgba(5,9,16,.5)); }
+  @keyframes fly { 0% { transform:translate(-260px, 22px); } 100% { transform:translate(calc(100vw + 40px), 0); } }
+  .cloud { position:absolute; left:-40%; height:38px; width:70%; border-radius:999px; background:rgba(242,244,248,.16); filter:blur(10px); animation:drift 40s linear infinite; pointer-events:none; }
+  .cloud.c1 { bottom:70px; }
+  .cloud.c2 { bottom:34px; width:55%; height:30px; animation-duration:55s; animation-delay:-20s; opacity:.8; }
+  @keyframes drift { from { transform:translateX(0); } to { transform:translateX(220%); } }
+  @media (prefers-reduced-motion: reduce) { .plane, .cloud { animation:none; } .flight { display:none; } }
+
   /* Waitlist form */
-  .join { margin-top:32px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; display:grid; gap:14px; max-width:560px; }
+  .join { margin-top:32px; background:rgba(24,35,58,.92); box-shadow:0 30px 60px -30px rgba(5,9,16,.6); border:1px solid var(--line); border-radius:20px; padding:20px; display:grid; gap:14px; max-width:560px; }
   .join h2 { font-size:20px; letter-spacing:-0.01em; }
   form { display:grid; gap:12px; }
   .fields { display:grid; gap:10px; }
   @media (min-width: 560px) { .fields { grid-template-columns:1.6fr 1fr; } }
   label.f { display:grid; gap:6px; font-size:14px; font-weight:500; color:var(--ink); }
-  input[type=email], input[type=text] { font:inherit; min-height:50px; border-radius:12px; border:1px solid var(--line); background:var(--ground); color:var(--ink); padding:0 14px; width:100%; }
+  input[type=email], input[type=text] { font:inherit; min-height:50px; border-radius:12px; border:1px solid var(--line); background:#141D30; color:var(--ink); padding:0 14px; width:100%; }
   input::placeholder { color:#6B778C; }
   fieldset.plan { border:0; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; }
   @media (min-width: 560px) { fieldset.plan { grid-template-columns:repeat(4, 1fr); } }
@@ -83,7 +98,7 @@
       linear-gradient(180deg, var(--sky-high) 0%, var(--sky-mid) 48%, var(--sky-low) 100%);
     box-shadow:inset 0 0 0 1px rgba(242,244,248,.06), inset 0 18px 40px rgba(0,0,0,.45); }
   .glass::after { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(115deg, rgba(242,244,248,.07) 0 22%, transparent 22% 100%); pointer-events:none; }
-  .screen { display:grid; gap:10px; }
+  .screen { display:grid; gap:10px; position:relative; z-index:1; }
   .sample { justify-self:center; font-size:12px; font-weight:600; color:var(--ink); background:rgba(14,20,32,.7); border:1px solid rgba(242,244,248,.16); border-radius:999px; padding:2px 10px; }
   .notif { background:rgba(24,32,47,.88); backdrop-filter:blur(6px); border:1px solid rgba(242,244,248,.08); border-radius:20px; padding:16px; display:grid; gap:8px; }
   .notif.lead-card { border-color:rgba(74,222,128,.45); }
@@ -101,7 +116,7 @@
   /* Sections */
   .band { padding:96px 0; }
   .band.alt { background:var(--ground-2); }
-  .band.alt .steps li, .band.alt .why div, .band.alt .plan-card { background:var(--ground); }
+  .band.alt .steps li, .band.alt .why div, .band.alt .plan-card { background:var(--card); }
   .head { display:grid; gap:12px; max-width:640px; margin-bottom:40px; }
   .steps { list-style:none; margin:0; padding:0; display:grid; gap:16px; counter-reset:s; }
   @media (min-width: 860px) { .steps { grid-template-columns:repeat(3, 1fr); } }
@@ -133,9 +148,9 @@
   details[open] summary::after { content:"–"; }
   details p { padding:0 0 20px; max-width:40em; }
 
-  .final { text-align:center; padding:96px 0; background:radial-gradient(700px 260px at 50% 100%, rgba(52,73,109,.55), transparent), var(--ground); }
+  .final { text-align:center; padding:96px 0; background:radial-gradient(900px 300px at 50% 100%, rgba(232,179,75,.14), transparent 70%), linear-gradient(180deg, var(--page), #2A4068); }
   .final .wrap { display:grid; gap:20px; justify-items:center; }
-  footer { background:var(--ground-2); padding:28px 0 40px; }
+  footer { background:var(--ground); padding:28px 0 40px; }
   footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center; }
 </style>
 </head>
@@ -156,6 +171,7 @@
 
 <main>
   <div class="hero">
+    <div class="flight" aria-hidden="true"><div class="plane"><span class="trail"></span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 11.2 14 9.6 10.6 3.2a.9.9 0 0 0-.8-.5H8.6l1.9 6.4-5.3-.6-1.6-2.2h-1l.9 3.7-.9 3.7h1l1.6-2.2 5.3-.6-1.9 6.4h1.2c.3 0 .6-.2.8-.5L14 14.4l7.5-1.6c.8-.2.8-1.4 0-1.6z"/></svg></div></div>
     <div class="wrap">
       <div>
         <h1>Your seat, when the price drops.</h1>
@@ -189,7 +205,7 @@
       </div>
 
       <div class="porthole" role="img" aria-label="Example alert seen through an aircraft window, sample data: Denver to London, business, $2,640, usually $4,840, about 10 hours left, medium confidence.">
-        <div class="glass"><div class="screen" aria-hidden="true">
+        <div class="glass"><span class="cloud c1" aria-hidden="true"></span><span class="cloud c2" aria-hidden="true"></span><div class="screen" aria-hidden="true">
           <span class="sample">Sample data</span>
           <div class="notif lead-card">
             <div class="nrow"><span class="route">DEN → LHR</span><span class="chip">Down 45%</span></div>
