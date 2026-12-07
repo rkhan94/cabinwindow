@@ -26,7 +26,7 @@ export const PLANS = [
   {
     id: "pro", name: "Pro", monthly: 12, yearly: 96, watches: 10,
     pitch: "For frequent flyers and small teams.",
-    features: ["10 watches, routes or exact flights", "Everything in Plus", "Live flight status: delays, gates, cancellations", "Checks more often on your routes"],
+    features: ["10 watches, routes or exact flights", "Everything in Plus", "Trips: live status and map, security lines, upgrade watch", "Checks more often on your routes"],
   },
 ];
 

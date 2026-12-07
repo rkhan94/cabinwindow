@@ -1,6 +1,7 @@
 // CabinWindow app prototype. Runs entirely on SAMPLE DATA from ./sample-data.js.
 // Screens: #/ (your watches), #/add, #/w/<id> (one watch), #/alert/<id> (email preview).
-import { WATCHES, NOW } from "./sample-data.js";
+import { WATCHES, NOW, TRIPS, AIRPORT_LINES } from "./sample-data.js";
+import { flightProgress, securityWait, nextCabin, upgradePhase, upgradeGap } from "./trips.js";
 import { PLANS, PLAN_STATUS, yearlySaving, COSTS, freeDelayHours } from "./plans.js";
 import { CABINS, DEFAULT_CABIN, cabinName, findCabin } from "./cabins.js";
 import { ALLIANCES, allianceMembers, airlineName, searchAirlines, describeAirlines } from "./airlines.js";
@@ -544,6 +545,119 @@ function settingsScreen() {
   setActions(`<button class="btn primary" type="submit" form="settings">Save settings</button>`);
 }
 
+// ---------- Trips: flights you're booked on (Pro) ----------
+const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`);
+const inAir = (t) => { const p = flightProgress({ departed: t.departs, arrives: t.arrives, now: NOW }).share; return p > 0 && p < 1; };
+const tripCabin = (t) => cabinName(t.cabin);
+
+function tripLine(t) {
+  if (inAir(t)) return `In the air · lands in ${hm(flightProgress({ departed: t.departs, arrives: t.arrives, now: NOW }).minutesLeft)}`;
+  return `Departs ${esc(t.departsText)} · ${esc(t.status)}`;
+}
+
+function tripsScreen() {
+  view.innerHTML = `
+    <div style="display:grid;gap:6px">
+      <h1>Your trips</h1>
+      <p class="muted">Flights you're booked on. We follow each one before and during the flight.</p>
+    </div>
+    ${onPro() ? "" : upgradeCard(`<strong>Trips are on Pro.</strong> A live map in the air, airport security lines before you fly, and an upgrade watch for the cabin above yours. $12 a month.`)}
+    ${TRIPS.map((t) => {
+      const up = t.upgrade && onPro() ? `<div class="small">${esc(cabinName(t.upgrade.cabin))}: ${money(upgradeGap({ paid: t.paid, upperPrice: t.upgrade.price }))} more than your fare · ${t.upgrade.seatsLeft} seats left</div>` : "";
+      return `<a class="card" href="#/trip/${t.id}">
+        <div class="row"><span class="route">${esc(t.flight)} · ${esc(t.from)} → ${esc(t.to)}</span><span class="chip ${t.delayMin ? "target" : "drop"}">${t.delayMin ? `Delayed ${t.delayMin} min` : "On time"}</span></div>
+        <div class="meta">${esc(tripCabin(t))} · ${tripLine(t)}</div>
+        ${up}
+        <div class="meta small">Sample data</div>
+      </a>`;
+    }).join("")}
+    <p class="muted small">${SAMPLE_NOTE}</p>`;
+  setActions("");
+}
+
+// The live map: the route as an arc, flown part solid, the plane's place on it.
+function tracerCard(t) {
+  const { share, minutesLeft } = flightProgress({ departed: t.departs, arrives: t.arrives, now: NOW });
+  const P0 = [28, 96], C = [170, 8], P2 = [312, 96];
+  const at = (k) => [0, 1].map((i) => (1 - share) ** 2 * P0[i] + 2 * (1 - share) * share * C[i] + share ** 2 * P2[i])[k];
+  const d = `M${P0} Q${C} ${P2}`;
+  return `<section class="card" aria-label="Live map">
+    <div class="row"><h2>Live map</h2><span class="meta small">${Math.round(share * 100)}% of the way</span></div>
+    <svg class="tracer" viewBox="0 0 340 124" role="img" aria-label="${esc(t.flight)} is ${Math.round(share * 100)}% of the way from ${esc(t.fromCity)} to ${esc(t.toCity)}, landing in ${hm(minutesLeft)}. Sample data.">
+      <path d="${d}" fill="none" stroke="#3A4763" stroke-width="2" stroke-dasharray="4 6"/>
+      <path d="${d}" fill="none" stroke="#F2F4F8" stroke-width="2.5" pathLength="1" stroke-dasharray="${share.toFixed(3)} 1"/>
+      <circle cx="${P0[0]}" cy="${P0[1]}" r="4" fill="#A9B4C6"/><circle cx="${P2[0]}" cy="${P2[1]}" r="4" fill="#A9B4C6"/>
+      <circle cx="${at(0).toFixed(1)}" cy="${at(1).toFixed(1)}" r="11" fill="rgba(242,244,248,.14)"/><circle cx="${at(0).toFixed(1)}" cy="${at(1).toFixed(1)}" r="5.5" fill="#F2F4F8"/>
+      <text x="${P0[0]}" y="118" text-anchor="middle">${esc(t.from)}</text><text x="${P2[0]}" y="118" text-anchor="middle">${esc(t.to)}</text>
+    </svg>
+    <div class="facts">
+      <div class="fact"><span class="meta small">Altitude</span><b>${t.position.altitudeFt.toLocaleString("en-US")} ft</b></div>
+      <div class="fact"><span class="meta small">Speed</span><b>${t.position.speedMph} mph</b></div>
+      <div class="fact"><span class="meta small">Lands in</span><b>${hm(minutesLeft)}</b></div>
+    </div>
+    <p class="meta small">Position from the flight-data provider, updated ${ago(t.position.updatedMin)}. Sample data.</p>
+  </section>`;
+}
+
+function securityCard(t) {
+  const phase = upgradePhase({ departs: t.departs, now: NOW });
+  if (inAir(t) || phase === "not-yet" || phase === "daily") return "";
+  const line = AIRPORT_LINES[t.from], std = securityWait(line), pre = securityWait(line && { minutes: line.precheck, updatedMin: line.updatedMin });
+  return `<section class="card" aria-label="Security lines">
+    <h2>Security at ${esc(t.from)}</h2>
+    ${std.status === "ok" ? `<div class="facts two-facts">
+      <div class="fact"><span class="meta small">Standard</span><b>${esc(std.text)}</b></div>
+      <div class="fact"><span class="meta small">TSA PreCheck</span><b>${esc(pre.text)}</b></div>
+    </div>
+    <p class="meta small">Updated ${ago(line.updatedMin)}. We hide wait times older than an hour rather than show an old number.</p>`
+    : `<p class="muted">${esc(std.text)}.</p>`}
+    <p class="meta small">Sample data. No wait-time source chosen yet, so this isn't live.</p>
+  </section>`;
+}
+
+function upgradeWatchCard(t) {
+  const up = t.upgrade, next = nextCabin(t.cabin);
+  if (!next || NOW >= t.departs) return ""; // nothing to upgrade once the flight has left
+  const phase = upgradePhase({ departs: t.departs, now: NOW });
+  const when = { "not-yet": "We start checking 7 days before departure.", daily: "We check once a day until check-in opens.",
+    "check-in": "Check-in is open. We check every few hours until 2 hours before departure.", closed: "Boarding soon. Upgrade checks have stopped." }[phase];
+  if (!up || phase === "not-yet" || phase === "closed") {
+    return `<section class="card" aria-label="Upgrade watch"><h2>Upgrade watch</h2><p class="muted">${esc(cabinName(next))} on this flight. ${when}</p></section>`;
+  }
+  const gap = upgradeGap({ paid: t.paid, upperPrice: up.price });
+  return `<section class="card" aria-label="Upgrade watch">
+    <div class="row"><h2>Upgrade watch</h2><span class="meta small">Checked ${ago(up.checkedMin)}</span></div>
+    <span class="big">${esc(cabinName(up.cabin))}: ${money(gap)} more</span>
+    <p class="muted">That's the price of a ${esc(cabinName(up.cabin).toLowerCase())} seat on ${esc(t.flight)} today (${money(up.price)}) minus the ${money(t.paid)} you paid for ${esc(tripCabin(t).toLowerCase())}.${up.seatsLeft != null ? ` ${up.seatsLeft} ${esc(cabinName(up.cabin).toLowerCase())} seats left, from the airline's seat map.` : ""}</p>
+    <p class="small"><strong>Before you board:</strong> look for the airline's own upgrade offer in its app or at check-in. It may be cheaper than buying the seat, and only you can see it.</p>
+    <p class="meta small">${when} Sample data.</p>
+  </section>`;
+}
+
+function tripScreen(id) {
+  const t = TRIPS.find((x) => x.id === id);
+  if (!t) return notFound();
+  view.innerHTML = `
+    <a class="back" href="#/trips">← Your trips</a>
+    <div style="display:grid;gap:4px">
+      <h1>${esc(t.flight)} · ${esc(t.from)} → ${esc(t.to)}</h1>
+      <p class="muted">${esc(t.fromCity)} to ${esc(t.toCity)} · ${esc(tripCabin(t))} · ${esc(t.departsText)} to ${esc(t.arrivesText)}</p>
+    </div>
+    <section class="card" aria-label="Flight status">
+      <div class="row"><h2>${esc(t.status)}</h2><span class="chip ${t.delayMin ? "target" : "drop"}">${t.delayMin ? `Delayed ${t.delayMin} min` : "On time"}</span></div>
+      <div class="facts">
+        <div class="fact"><span class="meta small">Departs</span><b>${esc(t.departsText.split(" ").slice(0, 2).join(" "))}</b></div>
+        <div class="fact"><span class="meta small">Arrives</span><b>${esc(t.arrivesText.split(" ").slice(0, 2).join(" "))}</b></div>
+        <div class="fact"><span class="meta small">Gate</span><b>${esc(t.gate)}</b></div>
+      </div>
+      <p class="meta small">We'll alert you if the time, gate or status changes. Sample data.</p>
+    </section>
+    ${onPro() ? `${inAir(t) ? tracerCard(t) : ""}${securityCard(t)}${upgradeWatchCard(t)}`
+      : upgradeCard(`<strong>The live map, security lines and upgrade watch are on Pro.</strong> $12 a month.`)}
+    <p class="muted small">${SAMPLE_NOTE}</p>`;
+  setActions(t.upgrade && onPro() && !inAir(t) ? `<button class="btn primary" type="button" disabled>See the ${esc(cabinName(t.upgrade.cabin).toLowerCase())} fare</button><p class="meta small" style="text-align:center;margin:0">${NO_LIVE}.</p>` : "");
+}
+
 function notFound() {
   view.innerHTML = `<h1>That watch isn't here</h1><p class="muted">It may have been removed.</p>`;
   setActions(`<a class="btn primary" href="#/">See your watches</a>`);
@@ -557,6 +671,8 @@ function route() {
   else if (screen === "new") newScreen(id);
   else if (screen === "plans") plansScreen();
   else if (screen === "settings") settingsScreen();
+  else if (screen === "trips") tripsScreen();
+  else if (screen === "trip") tripScreen(id);
   else listScreen();
   document.querySelectorAll("nav a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#/${screen}`));
   document.querySelectorAll("nav a[aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));

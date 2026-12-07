@@ -102,3 +102,37 @@ export const WATCHES = [
     source: "sample",
   },
 ];
+
+// ---------- Trips: flights you're booked on (sample) ----------
+// One in the air now (for the live map), one leaving Denver tonight with check-in open
+// (for security lines and the upgrade watch). Every number is made up and labelled.
+const MINUTE = 60e3;
+export const TRIPS = [
+  {
+    id: "lh-480",
+    flight: "LH 480", from: "MUC", fromCity: "Munich", to: "DEN", toCity: "Denver",
+    cabin: "business", paid: null,
+    departs: NOW - 5 * HOUR - 10 * MINUTE, arrives: NOW + 5 * HOUR + 35 * MINUTE,
+    departsText: "11:50 am Munich", arrivesText: "10:35 am Denver",
+    status: "In the air", delayMin: 0, gate: "B44", terminal: "B",
+    position: { altitudeFt: 37000, speedMph: 562, updatedMin: 1 },
+    upgrade: null,
+    source: "sample",
+  },
+  {
+    id: "ua-452",
+    flight: "UA 452", from: "DEN", fromCity: "Denver", to: "FRA", toCity: "Frankfurt",
+    cabin: "premium_economy", paid: 1650,
+    departs: NOW + 13 * HOUR + 30 * MINUTE, arrives: NOW + 23 * HOUR + 50 * MINUTE,
+    departsText: "6:30 pm Denver", arrivesText: "11:50 am +1 Frankfurt",
+    status: "Check-in open", delayMin: 0, gate: "B27", terminal: "B",
+    position: null,
+    upgrade: { cabin: "business", price: 2830, seatsLeft: 3, seatsSource: "seat map", checkedMin: 25 },
+    source: "sample",
+  },
+];
+
+// Security wait at the airports in the sample trips. No wait-time source is chosen yet.
+export const AIRPORT_LINES = {
+  DEN: { minutes: 18, precheck: 6, updatedMin: 9, source: "sample" },
+};

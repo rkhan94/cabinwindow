@@ -71,6 +71,9 @@
   .facts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .fact { background:var(--raised); border-radius:12px; padding:10px; }
   .fact b { display:block; font-size:18px; }
+  .facts.two-facts { grid-template-columns:repeat(2,1fr); }
+  .tracer { width:100%; height:auto; display:block; }
+  .tracer text { fill:var(--muted); font:600 12px Inter, sans-serif; }
 
   .actions { position:fixed; left:0; right:0; bottom:0; z-index:5; padding:12px 16px calc(12px + env(safe-area-inset-bottom));
              background:linear-gradient(to top, var(--ground) 70%, transparent); }
@@ -164,7 +167,7 @@
   <a class="brand" aria-label="CabinWindow" href="#/"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true" focusable="false"><rect x="8.5" y="2.5" width="31" height="43" rx="15.5" fill="#18202F" stroke="#F2F4F8" stroke-width="3"/>
   <polyline points="15,17.5 21.5,24 26,20 33,31.5" fill="none" stroke="#E8B34B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="33" cy="31.5" r="3.2" fill="#4ADE80"/></svg><span>Cabin<span class="brand-w">Window</span></span></a>
-  <nav aria-label="Main"><a href="#/plans">Plans</a><a href="#/settings">Settings</a></nav>
+  <nav aria-label="Main"><a href="#/trips">Trips</a><a href="#/plans">Plans</a><a href="#/settings">Settings</a></nav>
 </header>
 <main id="view" tabindex="-1" aria-live="polite"></main>
 <div class="actions" id="actions"></div>
