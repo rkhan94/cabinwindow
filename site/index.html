@@ -5,143 +5,275 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CabinWindow: fare-drop alerts for every cabin, with a buying window</title>
 <meta name="description" content="Alerts when fares drop on your routes, in economy, premium economy, business or first, with an honest estimate of how long the price will last.">
+<meta name="theme-color" content="#0E1420">
 <link rel="icon" href="/mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-  :root { --ground:#0E1420; --card:#18202F; --line:#263146; --ink:#F2F4F8; --muted:#A9B4C6; --gold:#E8B34B; --on-gold:#1A1204; --green:#4ADE80; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--ground); color:var(--ink); font:17px/1.55 Inter, system-ui, sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; display:grid; gap:28px; }
-  .brand { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:20px;  display:inline-flex; align-items:center; gap:8px; letter-spacing:-0.01em; }
-  .brand-w { color:#E8B34B; }
-  h1 { font-family:"Space Grotesk", sans-serif; font-size: clamp(34px, 7vw, 52px); line-height:1.05; margin:0; text-wrap:balance; }
+  :root { --ground:#0E1420; --card:#18202F; --raised:#1F2939; --line:#263146; --ink:#F2F4F8; --muted:#A9B4C6; --gold:#E8B34B; --on-gold:#1A1204; --green:#4ADE80; --wrap:1120px; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+  body { margin:0; background:var(--ground); color:var(--ink); font:17px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
   p { margin:0; color:var(--muted); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; display:grid; gap:10px; }
-  .card.window { border-color:var(--gold); }
-  .row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  .route { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:22px; color:var(--ink); }
-  .drop { color:var(--green); font-weight:600; }
-  .price { font-size:28px; font-weight:600; color:var(--ink); }
-  .was { text-decoration:line-through; font-size:15px; }
-  .tag { font-size:13px; border:1px solid var(--line); border-radius:999px; padding:3px 10px; justify-self:start; }
-  .gold { color:var(--gold); font-weight:600; font-size:14px; }
-  .big { font-family:"Space Grotesk", sans-serif; font-size:26px; font-weight:700; color:var(--ink); }
+  h1, h2, h3 { font-family:"Space Grotesk", sans-serif; margin:0; letter-spacing:-0.02em; text-wrap:balance; }
+  h1 { font-size:clamp(40px, 6.4vw, 68px); line-height:1.02; }
+  h2 { font-size:clamp(28px, 3.6vw, 40px); line-height:1.1; }
+  h3 { font-size:20px; line-height:1.25; }
+  .wrap { max-width:var(--wrap); margin:0 auto; padding:0 20px; }
+  section { scroll-margin-top:80px; }
+  :focus-visible { outline:3px solid var(--gold); outline-offset:3px; border-radius:6px; }
+
+  /* Top bar */
+  .top { position:sticky; top:0; z-index:5; background:rgba(14,20,32,.86); backdrop-filter:blur(10px); border-bottom:1px solid rgba(38,49,70,.6); }
+  .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:64px; }
+  .brand { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:20px; display:inline-flex; align-items:center; gap:8px; letter-spacing:-0.01em; text-decoration:none; }
+  .brand-w { color:#E8B34B; }
+  .top nav { display:flex; align-items:center; gap:24px; font-size:15px; }
+  .top nav a:not(.button) { color:var(--muted); text-decoration:none; }
+  .top nav a:not(.button):hover { color:var(--ink); }
+  @media (max-width: 760px) { .top nav a:not(.button) { display:none; } }
+
+  .button { font:inherit; font-weight:600; font-size:16px; min-height:48px; padding:0 22px; border:0; border-radius:12px; background:var(--gold); color:var(--on-gold); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; cursor:pointer; white-space:nowrap; }
+  .button:hover { filter:brightness(1.06); }
+  .button:disabled { opacity:.6; cursor:wait; }
+  .button.small { min-height:40px; padding:0 16px; font-size:15px; }
+  .link { color:var(--gold); font-weight:600; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; }
+
+  /* Hero */
+  .hero { padding:56px 0 72px; }
+  .hero .wrap { display:grid; gap:48px; align-items:center; }
+  @media (min-width: 960px) { .hero .wrap { grid-template-columns:1.1fr .9fr; } .hero { padding:88px 0 104px; } }
+  .eyebrow { display:inline-flex; gap:8px; align-items:center; font-size:14px; font-weight:600; color:var(--gold); letter-spacing:.02em; }
+  .lead { font-size:19px; max-width:34em; margin-top:20px; }
+  .cabins { display:flex; flex-wrap:wrap; gap:8px; margin-top:24px; padding:0; list-style:none; }
+  .cabins li { font-size:14px; color:var(--ink); border:1px solid var(--line); background:var(--card); border-radius:999px; padding:6px 14px; }
+
+  /* Waitlist form */
+  .join { margin-top:32px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; display:grid; gap:14px; max-width:560px; }
+  .join h2 { font-size:20px; letter-spacing:-0.01em; }
   form { display:grid; gap:12px; }
-  label { font-size:15px; color:var(--ink); display:grid; gap:6px; }
-  input { font:inherit; min-height:52px; border-radius:12px; border:1px solid var(--line); background:var(--ground); color:var(--ink); padding:0 14px; }
-  button { font:inherit; font-weight:600; min-height:54px; border:0; border-radius:14px; background:var(--gold); color:var(--on-gold); cursor:pointer; }
-  input:focus-visible, button:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
-  ul { margin:0; padding-left:20px; color:var(--muted); display:grid; gap:6px; }
-  small { color:var(--muted); font-size:14px; }
-  #status { min-height:1.5em; color:var(--ink); }
-  fieldset.plan { border:0; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  fieldset.plan legend { font-size:15px; margin-bottom:8px; padding:0; }
-  fieldset.plan legend .muted { color:var(--muted); font-size:14px; font-weight:400; }
+  .fields { display:grid; gap:10px; }
+  @media (min-width: 560px) { .fields { grid-template-columns:1.6fr 1fr; } }
+  label.f { display:grid; gap:6px; font-size:14px; font-weight:500; color:var(--ink); }
+  input[type=email], input[type=text] { font:inherit; min-height:50px; border-radius:12px; border:1px solid var(--line); background:var(--ground); color:var(--ink); padding:0 14px; width:100%; }
+  input::placeholder { color:#6B778C; }
+  fieldset.plan { border:0; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; }
+  @media (min-width: 560px) { fieldset.plan { grid-template-columns:repeat(4, 1fr); } }
+  fieldset.plan legend { font-size:14px; font-weight:500; margin-bottom:8px; padding:0; }
+  fieldset.plan legend .muted { color:var(--muted); font-weight:400; }
   fieldset.plan label { display:block; position:relative; }
   fieldset.plan input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
-  fieldset.plan label span { display:flex; align-items:center; justify-content:center; min-height:48px; border:1px solid var(--line); border-radius:12px; font-size:15px; color:var(--muted); text-align:center; padding:0 8px; }
+  fieldset.plan label span { display:flex; align-items:center; justify-content:center; min-height:44px; border:1px solid var(--line); border-radius:10px; font-size:14px; color:var(--muted); text-align:center; padding:0 6px; }
   fieldset.plan input:checked + span { border-color:var(--gold); color:var(--ink); background:rgba(232,179,75,.12); }
   fieldset.plan input:focus-visible + span { outline:3px solid var(--gold); outline-offset:2px; }
-  h2 { font-family:"Space Grotesk", sans-serif; font-size:24px; margin:0 0 12px; }
-  section { scroll-margin-top:16px; }
-  .preview { color:var(--gold); font-weight:600; text-decoration:none; min-height:44px; display:inline-flex; align-items:center; }
-  .steps { margin:0; padding-left:22px; display:grid; gap:12px; color:var(--muted); }
-  .steps b { color:var(--ink); }
-  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); }
-  .grid .card p { font-size:15px; }
-  .big small { font-size:15px; color:var(--muted); font-family:Inter, sans-serif; font-weight:500; }
-  details { border-bottom:1px solid var(--line); padding:4px 0; }
-  summary { cursor:pointer; min-height:48px; display:flex; align-items:center; font-weight:600; }
-  details p { padding:0 0 12px; }
-  .button { font-weight:600; min-height:54px; border-radius:14px; background:var(--gold); color:var(--on-gold); display:flex; align-items:center; justify-content:center; text-decoration:none; }
-  .button:focus-visible, summary:focus-visible, .preview:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  .join .button { width:100%; min-height:52px; }
+  #status { min-height:1.5em; color:var(--ink); font-size:15px; }
+  small { color:var(--muted); font-size:13px; line-height:1.5; }
+
+  /* Phone with a sample alert */
+  .phone { justify-self:center; width:min(100%, 360px); background:#0A0F18; border:1px solid var(--line); border-radius:44px; padding:14px; box-shadow:0 40px 80px -30px rgba(0,0,0,.7), 0 0 0 8px #121A27; position:relative; }
+  .phone::before { content:""; display:block; width:96px; height:24px; background:#000; border-radius:999px; margin:2px auto 14px; }
+  .screen { display:grid; gap:10px; }
+  .sample { justify-self:start; font-size:12px; font-weight:600; color:var(--on-gold); background:var(--gold); border-radius:999px; padding:2px 10px; }
+  .notif { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px; display:grid; gap:8px; }
+  .notif.gold { border-color:var(--gold); }
+  .nrow { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .route { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:20px; }
+  .chip { font-size:13px; font-weight:600; color:var(--green); background:rgba(74,222,128,.12); border-radius:999px; padding:2px 10px; white-space:nowrap; }
+  .price { font-family:"Space Grotesk", sans-serif; font-size:34px; font-weight:700; line-height:1; }
+  .was { font-size:15px; color:var(--muted); font-family:Inter, sans-serif; font-weight:400; }
+  .meta { font-size:13px; color:var(--muted); }
+  .label { font-size:12px; font-weight:600; color:var(--gold); text-transform:uppercase; letter-spacing:.06em; }
+  .big { font-family:"Space Grotesk", sans-serif; font-size:24px; font-weight:700; }
+  .spark { width:100%; height:56px; display:block; }
+  .fake-btn { background:var(--gold); color:var(--on-gold); border-radius:12px; text-align:center; font-weight:600; padding:12px; font-size:15px; }
+
+  /* Sections */
+  .band { padding:88px 0; border-top:1px solid var(--line); }
+  .head { display:grid; gap:12px; max-width:640px; margin-bottom:40px; }
+  .steps { list-style:none; margin:0; padding:0; display:grid; gap:16px; counter-reset:s; }
+  @media (min-width: 860px) { .steps { grid-template-columns:repeat(3, 1fr); } }
+  .steps li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:24px; display:grid; gap:10px; align-content:start; }
+  .steps li::before { content:counter(s); font-family:"Space Grotesk", sans-serif; font-weight:700; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:rgba(232,179,75,.14); color:var(--gold); }
+  .why { display:grid; gap:16px; }
+  @media (min-width: 760px) { .why { grid-template-columns:repeat(2, 1fr); } }
+  .why div { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:28px; display:grid; gap:10px; align-content:start; }
+  .why svg { width:28px; height:28px; color:var(--gold); }
+
+  .plans { display:grid; gap:16px; }
+  @media (min-width: 860px) { .plans { grid-template-columns:repeat(3, 1fr); align-items:stretch; } }
+  .plan-card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:28px; display:grid; gap:16px; align-content:start; position:relative; }
+  .plan-card.pick { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset; }
+  .ribbon { position:absolute; top:-12px; left:24px; background:var(--gold); color:var(--on-gold); font-size:12px; font-weight:600; border-radius:999px; padding:3px 10px; }
+  .amount { font-family:"Space Grotesk", sans-serif; font-size:44px; font-weight:700; line-height:1; }
+  .amount small { font-family:Inter, sans-serif; font-size:15px; font-weight:500; }
+  .plan-card ul { list-style:none; margin:0; padding:0; display:grid; gap:10px; color:var(--muted); font-size:15px; }
+  .plan-card li { display:grid; grid-template-columns:18px 1fr; gap:10px; }
+  .plan-card li::before { content:""; width:18px; height:18px; margin-top:3px; border-radius:50%; background:rgba(74,222,128,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.5l2.5 2.5L13 6.5' fill='none' stroke='%234ADE80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
+  .note { margin-top:20px; }
+
+  .faq { max-width:760px; }
+  details { border-bottom:1px solid var(--line); }
+  summary { cursor:pointer; min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:16px; font-weight:600; font-size:18px; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"+"; font-size:24px; color:var(--gold); font-weight:400; }
+  details[open] summary::after { content:"–"; }
+  details p { padding:0 0 20px; max-width:40em; }
+
+  .final { text-align:center; padding:96px 0; border-top:1px solid var(--line); background:radial-gradient(600px 240px at 50% 100%, rgba(232,179,75,.10), transparent); }
+  .final .wrap { display:grid; gap:20px; justify-items:center; }
+  footer { border-top:1px solid var(--line); padding:28px 0 40px; }
+  footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center; }
 </style>
 </head>
 <body>
-<main>
-  <div class="brand"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true" focusable="false"><rect x="8.5" y="2.5" width="31" height="43" rx="15.5" fill="#18202F" stroke="#F2F4F8" stroke-width="3"/>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true" focusable="false"><rect x="8.5" y="2.5" width="31" height="43" rx="15.5" fill="#18202F" stroke="#F2F4F8" stroke-width="3"/>
   <polyline points="15,17.5 21.5,24 26,20 33,31.5" fill="none" stroke="#E8B34B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="33" cy="31.5" r="3.2" fill="#4ADE80"/></svg><span>Cabin<span class="brand-w">Window</span></span></div>
+  <circle cx="33" cy="31.5" r="3.2" fill="#4ADE80"/></svg><span>Cabin<span class="brand-w">Window</span></span></a>
+    <nav aria-label="Page">
+      <a href="#how">How it works</a>
+      <a href="#plans">Plans</a>
+      <a href="#faq">Questions</a>
+      <a class="button small" href="#join">Join the waitlist</a>
+    </nav>
+  </div>
+</header>
 
-  <h1>Your seat, when the price drops.</h1>
-  <p>CabinWindow watches fares on the routes you fly, in the cabin you choose: economy, premium economy, business or first. When one drops, you hear about it at once, with an honest estimate of how long you have to buy.</p>
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Fare-drop alerts · in planning</span>
+        <h1>Your seat, when the price drops.</h1>
+        <p class="lead">CabinWindow watches fares on the routes you fly, in the cabin you choose. When one drops, you hear about it at once, with an honest estimate of how long you have to buy.</p>
+        <ul class="cabins" aria-label="Cabins we watch"><li>Economy</li><li>Premium economy</li><li>Business</li><li>First</li></ul>
 
-  <section class="card" aria-label="Example alert">
-    <span class="tag">Example alert, sample data</span>
-    <div class="row"><span class="route">DEN to LHR · Business</span><span class="drop">Down 46%</span></div>
-    <div class="row"><span class="price">$2,640 <span class="was">$4,870</span></span><span>Round trip, nonstop</span></div>
-  </section>
+        <section class="join" id="join" aria-labelledby="join-title">
+          <h2 id="join-title">Coming soon. Join the waitlist.</h2>
+          <form id="waitlist" action="/api/waitlist" method="post" novalidate>
+            <div class="fields">
+              <label class="f">Email
+                <input type="email" name="email" autocomplete="email" placeholder="name@company.com" required>
+              </label>
+              <label class="f">Home airport
+                <input type="text" name="airport" placeholder="DEN" maxlength="40" autocapitalize="characters">
+              </label>
+            </div>
+            <fieldset class="plan">
+              <legend>Which plan would you pick? <span class="muted">(optional, nothing to pay)</span></legend>
+              <label><input type="radio" name="plan" value="free"><span>Free</span></label>
+              <label><input type="radio" name="plan" value="plus"><span>Plus · $6/mo</span></label>
+              <label><input type="radio" name="plan" value="pro"><span>Pro · $12/mo</span></label>
+              <label><input type="radio" name="plan" value="unsure"><span>Not sure yet</span></label>
+            </fieldset>
+            <button class="button" type="submit">Join the waitlist</button>
+            <div id="status" role="status" aria-live="polite"></div>
+          </form>
+          <small>We store only your email, your home airport, the plan you'd pick and the time you joined, use them only to tell you when CabinWindow opens, and never share or sell them.</small>
+        </section>
+        <a class="link" href="/app/">Preview the app (sample data) →</a>
+      </div>
 
-  <section class="card window" aria-label="Example buying window">
-    <span class="gold">How long you have</span>
-    <span class="big">About 9 hours</span>
-    <small>Confidence: medium. Based on how long similar drops on this route lasted. An estimate, not a guarantee.</small>
-  </section>
+      <div class="phone" role="img" aria-label="Example alert on a phone, sample data: Denver to London, business, $2,640, usually $4,840, about 10 hours left, medium confidence.">
+        <div class="screen" aria-hidden="true">
+          <span class="sample">Sample data</span>
+          <div class="notif gold">
+            <div class="nrow"><span class="route">DEN → LHR</span><span class="chip">Down 45%</span></div>
+            <div class="price">$2,640 <span class="was">usually $4,840</span></div>
+            <svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none">
+              <polyline points="0,14 25,18 50,11 75,16 100,12 125,19 150,13 175,17 200,12 225,16 250,14 275,40 300,48" fill="none" stroke="#A9B4C6" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="296" cy="48" r="5" fill="#4ADE80"/>
+            </svg>
+            <div class="meta">Business · Any dates in March · Round trip, nonstop</div>
+          </div>
+          <div class="notif">
+            <span class="label">How long you have</span>
+            <span class="big">About 10 hours</span>
+            <span class="meta">Confidence: medium. An estimate, not a guarantee.</span>
+          </div>
+          <div class="notif">
+            <div class="nrow"><span class="meta">Seats left at this price</span><b>6</b></div>
+          </div>
+          <div class="fake-btn">See this fare</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  <section class="card" id="join">
-    <strong>Coming soon. Join the waitlist.</strong>
-    <form id="waitlist" action="/api/waitlist" method="post" novalidate>
-      <label>Email
-        <input type="email" name="email" autocomplete="email" placeholder="name@company.com" required>
-      </label>
-      <label>Home airport
-        <input type="text" name="airport" placeholder="DEN" maxlength="40">
-      </label>
-      <fieldset class="plan">
-        <legend>Which plan would you pick? <span class="muted">(optional, nothing to pay)</span></legend>
-        <label><input type="radio" name="plan" value="free"><span>Free</span></label>
-        <label><input type="radio" name="plan" value="plus"><span>Plus · $6/mo</span></label>
-        <label><input type="radio" name="plan" value="pro"><span>Pro · $12/mo</span></label>
-        <label><input type="radio" name="plan" value="unsure"><span>Not sure yet</span></label>
-      </fieldset>
-      <button type="submit">Join the waitlist</button>
-      <div id="status" role="status" aria-live="polite"></div>
-    </form>
-    <small>We store only your email, your home airport, the plan you'd pick and the time you joined, use them only to tell you when CabinWindow opens, and never share or sell them.</small>
-  </section>
-
-  <a class="preview" href="/app/">Preview the app (sample data) →</a>
-
-  <section aria-labelledby="how">
-    <h2 id="how">How it works</h2>
-    <ol class="steps">
-      <li><b>Pick what to watch.</b> A route like Denver to London, or one exact flight. Dates can be loose: "any time in March".</li>
-      <li><b>We check several times a day.</b> Fares in your cabin from licensed airline data, never copied from other sites.</li>
-      <li><b>You hear the moment it drops.</b> The new price, the usual price, seats left, and how long the lower price is likely to last.</li>
-    </ol>
-  </section>
-
-  <section aria-labelledby="why">
-    <h2 id="why">Why CabinWindow</h2>
-    <div class="grid">
-      <div class="card"><strong>How long you have</strong><p>Most alerts say "book fast". We estimate how long the price is likely to last, with a confidence level, or say plainly when we don't know yet.</p></div>
-      <div class="card"><strong>Seats left</strong><p>When the airline's seat map shows it, we tell you how many seats are left in your cabin at that price.</p></div>
-      <div class="card"><strong>One exact flight</strong><p>Watch a route, or just the flight you want, and track its delays, gate and cancellations once you've booked.</p></div>
-      <div class="card"><strong>Fewer, better alerts</strong><p>Only real drops: at least 15% and $150 below the usual price. One tap to pause, or to ask for only big drops.</p></div>
+  <section class="band" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="how-title">How it works</h2>
+        <p>Set it once. We do the checking.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Pick what to watch</h3><p>A route like Denver to London, or one exact flight, in the cabin you fly. Dates can be loose: "any time in March".</p></li>
+        <li><h3>We check several times a day</h3><p>Fares from licensed airline data, never copied from other sites. We learn the usual price for your route and cabin.</p></li>
+        <li><h3>You hear the moment it drops</h3><p>The new price, the usual price, seats left, and how long the lower price is likely to last.</p></li>
+      </ol>
     </div>
   </section>
 
-  <section aria-labelledby="plans">
-    <h2 id="plans">Plans</h2>
-    <div class="grid">
-      <div class="card"><strong>Free</strong><span class="big">$0</span><p>1 route, daily summary, buying window on every deal.</p></div>
-      <div class="card window"><strong>Plus</strong><span class="big">$6<small> a month</small></span><p>or $48 a year. 3 watches, instant alerts, buying window and seats left.</p></div>
-      <div class="card"><strong>Pro</strong><span class="big">$12<small> a month</small></span><p>or $96 a year. 10 watches, exact flights, live flight status.</p></div>
+  <section class="band" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="why-title">Why CabinWindow</h2>
+        <p>Other alerts tell you a fare is cheap. We tell you how cheap, for how long, and how sure we are.</p>
+      </div>
+      <div class="why">
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><h3>How long you have</h3><p>Most alerts say "book fast". We estimate how long the price is likely to last, with a confidence level, or say plainly when we don't know yet.</p></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v9a3 3 0 0 0 3 3h7M6 20h12M16 16v4"/></svg><h3>Seats left</h3><p>When the airline's seat map shows it, we tell you how many seats are left in your cabin at that price.</p></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16l20-6-8 10-2-5z"/></svg><h3>One exact flight</h3><p>Watch a route, or just the flight you want, and track its delays, gate and cancellations once you've booked.</p></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><h3>Fewer, better alerts</h3><p>Only real drops: well below the usual price for your route and cabin. One tap to pause, or to ask for only big drops.</p></div>
+      </div>
     </div>
-    <small>Proposed prices, not on sale yet. Join the waitlist to hear when plans open.</small>
   </section>
 
-  <section aria-labelledby="faq">
-    <h2 id="faq">Questions</h2>
-    <details><summary>Where do the fares come from?</summary><p>From a licensed airline-data provider whose terms allow this use. We never copy prices from airline websites or search sites.</p></details>
-    <details><summary>Do you sell tickets?</summary><p>No. Each alert links to the airline's own page, and you book there.</p></details>
-    <details><summary>Is "how long you have" a promise?</summary><p>No. It's an estimate, not a guarantee, based on how long past drops on the same route lasted. Until we've seen enough of them, we show "not enough history yet".</p></details>
-    <details><summary>When does it open?</summary><p>We're starting with routes from Denver. Join the waitlist and we'll email you once, when it opens.</p></details>
+  <section class="band" id="plans" aria-labelledby="plans-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="plans-title">Plans</h2>
+        <p>Start free. Upgrade when one good deal makes it worth it.</p>
+      </div>
+      <div class="plans">
+        <div class="plan-card"><h3>Free</h3><div class="amount">$0</div><ul><li>1 route watch</li><li>Daily summary email</li><li>Buying window on every deal</li></ul></div>
+        <div class="plan-card pick"><span class="ribbon">Recommended</span><h3>Plus</h3><div class="amount">$6<small> a month</small></div><p>or $48 a year</p><ul><li>3 watches, routes or exact flights</li><li>Instant alerts the moment a fare drops</li><li>Buying window and seats left</li></ul></div>
+        <div class="plan-card"><h3>Pro</h3><div class="amount">$12<small> a month</small></div><p>or $96 a year</p><ul><li>10 watches, routes or exact flights</li><li>Everything in Plus</li><li>Live flight status: delays, gates, cancellations</li></ul></div>
+      </div>
+      <p class="note"><small>Proposed prices, not on sale yet. Join the waitlist to hear when plans open.</small></p>
+    </div>
   </section>
 
-  <a class="button" href="#join">Join the waitlist</a>
+  <section class="band" id="faq" aria-labelledby="faq-title">
+    <div class="wrap"><div class="faq">
+      <div class="head"><h2 id="faq-title">Questions</h2></div>
+      <details><summary>Where do the fares come from?</summary><p>From a licensed airline-data provider whose terms allow this use. We never copy prices from airline websites or search sites.</p></details>
+      <details><summary>Do you sell tickets?</summary><p>No. Each alert links to the airline's own page, and you book there.</p></details>
+      <details><summary>Is "how long you have" a promise?</summary><p>No. It's an estimate, not a guarantee, based on how long past drops on the same route lasted. Until we've seen enough of them, we show "not enough history yet".</p></details>
+      <details><summary>Which cabins can I watch?</summary><p>Economy, premium economy, business and first. Each watch follows one cabin, and we learn the usual price for that cabin separately.</p></details>
+      <details><summary>When does it open?</summary><p>We're starting with routes from Denver. Join the waitlist and we'll email you once, when it opens.</p></details>
+    </div></div>
+  </section>
+
+  <section class="final" aria-labelledby="final-title">
+    <div class="wrap">
+      <h2 id="final-title">Be first to know when it opens.</h2>
+      <a class="button" href="#join">Join the waitlist</a>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <div class="wrap">
+    <span class="brand" aria-hidden="true"><span>Cabin<span class="brand-w">Window</span></span></span>
+    <small>In planning. Not on sale yet. Fares shown on this page are sample data.</small>
+  </div>
+</footer>
+
 <script>
   // Sends the form to /api/waitlist and shows the server's reply in plain words.
   const form = document.getElementById("waitlist"), status = document.getElementById("status"), button = form.querySelector("button");
