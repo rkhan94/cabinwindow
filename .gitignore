@@ -6,3 +6,4 @@ node_modules/
 dist/
 .DS_Store
 .playwright-mcp/
+.claude/settings.local.json
