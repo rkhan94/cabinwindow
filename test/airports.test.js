@@ -1,6 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AIRPORTS, findAirport } from "../site/app/airports.js";
+import { AIRPORTS, findAirport, searchAirports } from "../site/app/airports.js";
+
+test("search suggests as you type: code first, then cities, then airport names", () => {
+  assert.equal(searchAirports("isb")[0].code, "ISB");
+  assert.equal(searchAirports("islam")[0].code, "ISB");
+  assert.ok(searchAirports("heathrow").some((a) => a.code === "LHR"));
+  assert.equal(searchAirports("lond")[0].code, "LHR", "London's main airport comes first");
+});
+
+test("search returns a short list, and nothing for nonsense", () => {
+  assert.ok(searchAirports("a").length <= 8);
+  assert.deepEqual(searchAirports("zzzzqq"), []);
+  assert.deepEqual(searchAirports(""), []);
+});
 
 test("the list covers airports worldwide with scheduled flights, not a hand-picked few", () => {
   assert.ok(AIRPORTS.length > 2000, `only ${AIRPORTS.length}`);

@@ -52,6 +52,23 @@ export function findAirport(text) {
   return shape(AIRPORTS.find((a) => a[2].toLowerCase() === q));
 }
 
+/** Suggestions while typing: exact code, then cities, then airport names; main airports first. */
+export function searchAirports(text, limit = 8) {
+  const q = String(text ?? "").trim().toLowerCase();
+  if (!q) return [];
+  const main = new Set(Object.values(MAIN));
+  const score = (a) => {
+    const code = a[0].toLowerCase(), city = a[1].toLowerCase(), name = a[2].toLowerCase();
+    if (code === q) return 0;
+    if (city.startsWith(q)) return main.has(a[0]) ? 1 : 2;
+    if (name.startsWith(q) || name.includes(" " + q)) return 3;
+    if (q.length >= 3 && (city.includes(q) || name.includes(q))) return 4;
+    return null;
+  };
+  return AIRPORTS.map((a) => [score(a), a]).filter(([s]) => s !== null)
+    .sort((x, y) => x[0] - y[0] || x[1][4] - y[1][4]).slice(0, limit).map(([, a]) => shape(a));
+}
+
 /** How an airport reads in lists: "Islamabad · Islamabad International Airport, Pakistan". */
 export function airportLabel(code) {
   const a = byCode.get(code);

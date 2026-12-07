@@ -1,0 +1,40 @@
+// Subscription plans: PROPOSED prices, awaiting the owner's decision. Nothing is on sale.
+// test/plans.test.js checks every paid plan's price covers its expected Duffel cost.
+
+export const PLAN_STATUS = "Proposed prices, not on sale yet. Join the waitlist to hear when plans open.";
+
+// Cost model (estimates; see docs/data-sources.md).
+export const COSTS = {
+  perSearch: 0.005,      // Duffel's published price per search beyond the free allowance
+  searchesPerWatch: 240, // about 4 date pairs x 2 checks a day x 30 days
+  sharedShare: 0.5,      // assume about half of watches are on routes other subscribers already watch
+  cardPercent: 0.029,    // typical card fee
+  cardFixed: 0.30,
+};
+
+export const PLANS = [
+  {
+    id: "free", name: "Free", monthly: 0, yearly: 0, watches: 1,
+    pitch: "Try it on one route.",
+    features: ["1 route watch", "Daily summary email", "Buying window on every deal"],
+  },
+  {
+    id: "plus", name: "Plus", monthly: 6, yearly: 48, watches: 3, recommended: true,
+    pitch: "For a few routes you fly every year.",
+    features: ["3 watches, routes or exact flights", "Instant alerts the moment a fare drops", "Buying window and seats left", "Pause, quiet hours, only-big-drops"],
+  },
+  {
+    id: "pro", name: "Pro", monthly: 12, yearly: 96, watches: 10,
+    pitch: "For frequent flyers and small teams.",
+    features: ["10 watches, routes or exact flights", "Everything in Plus", "Live flight status: delays, gates, cancellations", "Checks more often on your routes"],
+  },
+];
+
+export const yearlySaving = (p) => Math.round(p.monthly * 12 - p.yearly);
+
+/** Expected monthly cost of one subscriber on this plan using all their watches. */
+export function expectedMonthlyCost(p) {
+  const data = p.watches * COSTS.searchesPerWatch * COSTS.perSearch * (1 - COSTS.sharedShare);
+  const card = p.monthly ? p.monthly * COSTS.cardPercent + COSTS.cardFixed : 0;
+  return data + card;
+}

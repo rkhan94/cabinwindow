@@ -33,6 +33,19 @@
   ul { margin:0; padding-left:20px; color:var(--muted); display:grid; gap:6px; }
   small { color:var(--muted); font-size:14px; }
   #status { min-height:1.5em; color:var(--ink); }
+  h2 { font-family:"Space Grotesk", sans-serif; font-size:24px; margin:0 0 12px; }
+  section { scroll-margin-top:16px; }
+  .preview { color:var(--gold); font-weight:600; text-decoration:none; min-height:44px; display:inline-flex; align-items:center; }
+  .steps { margin:0; padding-left:22px; display:grid; gap:12px; color:var(--muted); }
+  .steps b { color:var(--ink); }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); }
+  .grid .card p { font-size:15px; }
+  .big small { font-size:15px; color:var(--muted); font-family:Inter, sans-serif; font-weight:500; }
+  details { border-bottom:1px solid var(--line); padding:4px 0; }
+  summary { cursor:pointer; min-height:48px; display:flex; align-items:center; font-weight:600; }
+  details p { padding:0 0 12px; }
+  .button { font-weight:600; min-height:54px; border-radius:14px; background:var(--gold); color:var(--on-gold); display:flex; align-items:center; justify-content:center; text-decoration:none; }
+  .button:focus-visible, summary:focus-visible, .preview:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
 </style>
 </head>
 <body>
@@ -54,7 +67,7 @@
     <small>Confidence: medium. Based on how long similar drops on this route lasted. An estimate, not a guarantee.</small>
   </section>
 
-  <section class="card">
+  <section class="card" id="waitlist">
     <strong>Coming soon. Join the waitlist.</strong>
     <form id="waitlist" action="/api/waitlist" method="post" novalidate>
       <label>Email
@@ -69,11 +82,46 @@
     <small>We store only your email, your home airport and the time you joined, use them only to tell you when Cabin Window opens, and never share or sell them.</small>
   </section>
 
-  <ul>
-    <li>Business class only, on the routes you choose.</li>
-    <li>Alerts by email first; text and phone alerts later.</li>
-    <li>No made-up urgency: if we can't estimate the window, we say so.</li>
-  </ul>
+  <a class="preview" href="/app/">Preview the app (sample data) →</a>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it works</h2>
+    <ol class="steps">
+      <li><b>Pick what to watch.</b> A route like Denver to London, or one exact flight. Dates can be loose: "any time in March".</li>
+      <li><b>We check several times a day.</b> Business-class fares from licensed airline data, never copied from other sites.</li>
+      <li><b>You hear the moment it drops.</b> The new price, the usual price, seats left, and how long the lower price is likely to last.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="why">
+    <h2 id="why">Why Cabin Window</h2>
+    <div class="grid">
+      <div class="card"><strong>How long you have</strong><p>Most alerts say "book fast". We estimate how long the price is likely to last, with a confidence level, or say plainly when we don't know yet.</p></div>
+      <div class="card"><strong>Seats left</strong><p>When the airline's seat map shows it, we tell you how many business seats are left at that price.</p></div>
+      <div class="card"><strong>One exact flight</strong><p>Watch a route, or just the flight you want, and track its delays, gate and cancellations once you've booked.</p></div>
+      <div class="card"><strong>Fewer, better alerts</strong><p>Only real drops: at least 15% and $150 below the usual price. One tap to pause, or to ask for only big drops.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="plans">
+    <h2 id="plans">Plans</h2>
+    <div class="grid">
+      <div class="card"><strong>Free</strong><span class="big">$0</span><p>1 route, daily summary, buying window on every deal.</p></div>
+      <div class="card window"><strong>Plus</strong><span class="big">$6<small> a month</small></span><p>or $48 a year. 3 watches, instant alerts, buying window and seats left.</p></div>
+      <div class="card"><strong>Pro</strong><span class="big">$12<small> a month</small></span><p>or $96 a year. 10 watches, exact flights, live flight status.</p></div>
+    </div>
+    <small>Proposed prices, not on sale yet. Join the waitlist to hear when plans open.</small>
+  </section>
+
+  <section aria-labelledby="faq">
+    <h2 id="faq">Questions</h2>
+    <details><summary>Where do the fares come from?</summary><p>From a licensed airline-data provider whose terms allow this use. We never copy prices from airline websites or search sites.</p></details>
+    <details><summary>Do you sell tickets?</summary><p>No. Each alert links to the airline's own page, and you book there.</p></details>
+    <details><summary>Is "how long you have" a promise?</summary><p>No. It's an estimate, not a guarantee, based on how long past drops on the same route lasted. Until we've seen enough of them, we show "not enough history yet".</p></details>
+    <details><summary>When does it open?</summary><p>We're starting with routes from Denver. Join the waitlist and we'll email you once, when it opens.</p></details>
+  </section>
+
+  <a class="button" href="#waitlist">Join the waitlist</a>
 </main>
 <script>
   // Sends the form to /api/waitlist and shows the server's reply in plain words.

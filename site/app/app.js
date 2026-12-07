@@ -1,7 +1,9 @@
 // Cabin Window app prototype. Runs entirely on SAMPLE DATA from ./sample-data.js.
 // Screens: #/ (your watches), #/add, #/w/<id> (one watch), #/alert/<id> (email preview).
 import { WATCHES } from "./sample-data.js";
-import { AIRPORTS, findAirport, airportCity } from "./airports.js";
+import { PLANS, PLAN_STATUS, yearlySaving, COSTS } from "./plans.js";
+let airportsLoading = null, airports = null; // loaded only when needed, so the app opens fast
+const loadAirports = () => (airportsLoading ??= import("./airports.js").then((m) => (airports = m)));
 
 const view = document.getElementById("view");
 const actions = document.getElementById("actions");
@@ -12,7 +14,7 @@ const NO_LIVE = "No live fare on sample data";
 
 const money = (n) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const city = (code) => airportCity(code);
+const city = (w, end) => (end === "from" ? w.fromCity : w.toCity) || w[end];
 const ago = (min) => (min < 1 ? "just now" : min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`);
 const title = (w) => (w.kind === "flight" ? `${w.flight} · ${w.from} → ${w.to}` : `${w.from} → ${w.to}`);
 
@@ -114,7 +116,7 @@ function watchScreen(id) {
     <a class="back" href="#/">← Your watches</a>
     <div style="display:grid;gap:4px">
       <h1>${esc(title(w))}</h1>
-      <p class="muted">${esc(city(w.from))} to ${esc(city(w.to))} · ${esc(w.when)} · ${esc(w.trip)}</p>
+      <p class="muted">${esc(city(w, "from"))} to ${esc(city(w, "to"))} · ${esc(w.when)} · ${esc(w.trip)}</p>
     </div>
     <section class="card${w.status === "drop" ? " gold" : ""}" aria-label="Price">
       <div class="row"><span class="price">${w.price === null ? "No price yet" : money(w.price)}</span>${chip(w)}</div>
@@ -176,7 +178,6 @@ function alertScreen(id) {
 
 // ---------- Add a watch ----------
 function addScreen() {
-  const opts = AIRPORTS.map(([c, town, name, country]) => `<option value="${c}">${esc(town || name)} · ${esc(name)}, ${esc(country)}</option>`).join("");
   view.innerHTML = `
     <a class="back" href="#/">← Your watches</a>
     <h1>Add a watch</h1>
@@ -185,13 +186,10 @@ function addScreen() {
         <label><input type="radio" name="kind" value="route" checked><span>A route</span></label>
         <label><input type="radio" name="kind" value="flight"><span>One flight</span></label>
       </div>
-      <datalist id="airports">${opts}</datalist>
 
       <div id="route-fields" style="display:grid;gap:18px">
-        <div class="two">
-          <label class="field"><span>From</span><input type="text" name="from" value="DEN" list="airports" autocomplete="off" autocapitalize="characters" aria-describedby="from-err"><span class="error" id="from-err" hidden></span></label>
-          <label class="field"><span>To</span><input type="text" name="to" list="airports" placeholder="City or code" autocomplete="off" autocapitalize="characters" aria-describedby="to-err"><span class="error" id="to-err" hidden></span></label>
-        </div>
+        ${picker("from", "From", "DEN", "Denver · Denver International Airport, United States")}
+        ${picker("to", "To", "", "")}
         <fieldset><legend>When</legend>
           <div class="pills">
             <label><input type="radio" name="when" value="any" checked><span>Next 3 months</span></label>
@@ -225,6 +223,7 @@ function addScreen() {
     </form>`;
 
   const f = document.getElementById("add");
+  loadAirports().then((m) => { bindPicker(f.from, m); bindPicker(f.to, m); });
   const show = () => {
     const flight = f.kind.value === "flight";
     document.getElementById("route-fields").hidden = flight;
@@ -239,16 +238,22 @@ function addScreen() {
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     const errs = {};
-    const code = (v) => findAirport(v)?.code;
+    // Use the airport picked from the list; otherwise look up what was typed (a code, city or airport name).
+    const code = (input) => {
+      if (input.dataset.code && input.value.trim().toUpperCase() === input.dataset.code) return input.dataset.code;
+      const a = airports?.findAirport(input.value);
+      if (a) { input.dataset.code = a.code; input.dataset.city = a.city || a.name; }
+      return a?.code;
+    };
     let w;
     if (f.kind.value === "route") {
-      const from = code(f.from.value), to = code(f.to.value);
+      const from = code(f.from), to = code(f.to);
       if (!from) errs.from = "We couldn't find that airport. Type a city or code, for example Denver or DEN.";
       if (!to) errs.to = f.to.value.trim() ? "We couldn't find that airport. Type a city or code, for example Islamabad or ISB." : "Where to? Type a city or airport code.";
       if (from && to && from === to) errs.to = "Pick a different airport from where you start.";
       const when = f.when.value === "month" && f.month.value ? `Any dates in ${new Date(f.month.value + "-01T12:00:00").toLocaleString("en-US", { month: "long", year: "numeric" })}`
         : f.when.value === "exact" && f.out.value ? `${f.out.value}${f.back.value ? ` to ${f.back.value}` : ""}` : "Any dates, next 3 months";
-      w = { id: `new-${Date.now()}`, kind: "route", from, to, when, trip: f.trip.value };
+      w = { id: `new-${Date.now()}`, kind: "route", from, to, fromCity: f.from.dataset.city, toCity: f.to.dataset.city, when, trip: f.trip.value };
     } else {
       const m = f.flight.value.trim().toUpperCase().replace(/\s+/g, " ").match(/^([A-Z0-9]{2})\s?(\d{1,4})$/);
       if (!m) errs.flight = "Type the airline code and number, for example LH 481.";
@@ -291,6 +296,137 @@ function newScreen(id) {
   setActions(`<a class="btn primary" href="#/">See your watches</a>`);
 }
 
+// ---------- Airport search box ----------
+function picker(name, label, value, hint) {
+  return `<div class="field picker">
+    <label for="f-${name}">${label}</label>
+    <input id="f-${name}" type="text" name="${name}" value="${esc(value)}" data-code="${esc(value)}" data-city="${value === "DEN" ? "Denver" : ""}"
+      role="combobox" aria-expanded="false" aria-controls="l-${name}" aria-autocomplete="list" aria-describedby="${name}-hint ${name}-err"
+      placeholder="City, airport or code" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <ul id="l-${name}" role="listbox" aria-label="${label} airports" hidden></ul>
+    <span class="hint" id="${name}-hint">${esc(hint)}</span>
+    <span class="error" id="${name}-err" hidden></span>
+  </div>`;
+}
+
+function bindPicker(input, m) {
+  const list = document.getElementById(input.getAttribute("aria-controls"));
+  const hint = document.getElementById(`${input.name}-hint`);
+  let items = [], active = -1;
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); active = -1; };
+  const choose = (a) => {
+    input.value = a.code; input.dataset.code = a.code; input.dataset.city = a.city || a.name;
+    hint.textContent = `${a.city || a.name} · ${a.name}, ${a.country}`;
+    input.setAttribute("aria-invalid", "false");
+    document.getElementById(`${input.name}-err`).hidden = true;
+    close();
+  };
+  const paint = () => {
+    list.innerHTML = items.map((a, i) => `<li id="${list.id}-${i}" role="option" aria-selected="${i === active}" data-i="${i}">
+      <span><b>${esc(a.code)}</b> ${esc(a.city || a.name)}</span><span class="meta small">${esc(a.name)}, ${esc(a.country)}</span></li>`).join("")
+      || `<li class="meta small" aria-disabled="true">No airport matches “${esc(input.value)}”. Try the city name.</li>`;
+    if (active >= 0) input.setAttribute("aria-activedescendant", `${list.id}-${active}`);
+  };
+  input.addEventListener("input", () => {
+    input.dataset.code = ""; hint.textContent = "";
+    items = m.searchAirports(input.value); active = items.length ? 0 : -1;
+    list.hidden = !input.value.trim(); input.setAttribute("aria-expanded", String(!list.hidden));
+    paint();
+  });
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length; paint(); }
+    else if (e.key === "Enter" && items[active]) { e.preventDefault(); choose(items[active]); }
+    else if (e.key === "Escape") close();
+  });
+  list.addEventListener("pointerdown", (e) => { const li = e.target.closest("[data-i]"); if (li) { e.preventDefault(); choose(items[li.dataset.i]); } });
+  input.addEventListener("blur", () => {
+    if (!input.dataset.code && items[0] && input.value.trim().toUpperCase() === items[0].code) choose(items[0]);
+    close();
+  });
+}
+
+// ---------- Plans ----------
+const yearlyOff = () => { const p = PLANS.find((x) => x.recommended); return Math.round((yearlySaving(p) / (p.monthly * 12)) * 100); };
+const tick = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;
+function plansScreen(period = "yearly") {
+  view.innerHTML = `
+    <a class="back" href="#/">← Your watches</a>
+    <div style="display:grid;gap:6px">
+      <h1>Plans</h1>
+      <p class="muted">One good business-class deal can save more than $1,000. Plans start free.</p>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Billing">
+      <label><input type="radio" name="period" value="monthly" ${period === "monthly" ? "checked" : ""}><span>Monthly</span></label>
+      <label><input type="radio" name="period" value="yearly" ${period === "yearly" ? "checked" : ""}><span>Yearly · ${yearlyOff()}% off</span></label>
+    </div>
+    ${PLANS.map((p) => {
+      const price = p.monthly === 0 ? "$0" : period === "yearly" ? `$${p.yearly}` : `$${p.monthly}`;
+      const per = p.monthly === 0 ? "forever" : period === "yearly" ? `a year · about $${(p.yearly / 12).toFixed(2)} a month` : "a month";
+      return `<section class="card${p.recommended ? " gold" : ""}" aria-label="${p.name} plan">
+        <div class="row"><h2>${p.name}</h2>${p.recommended ? `<span class="chip target">Most popular pick</span>` : ""}</div>
+        <div><span class="price">${price}</span> <span class="muted">${per}</span></div>
+        ${period === "yearly" && p.monthly ? `<p class="small" style="color:var(--green)">Save $${yearlySaving(p)} a year compared with monthly</p>` : ""}
+        <p class="muted">${esc(p.pitch)}</p>
+        <ul class="ticks">${p.features.map((f) => `<li>${tick}<span>${esc(f)}</span></li>`).join("")}</ul>
+        <a class="btn ${p.recommended ? "primary" : "ghost"}" href="/#waitlist">Join the waitlist${p.monthly ? ` for ${p.name}` : ""}</a>
+      </section>`;
+    }).join("")}
+    <p class="muted small">${esc(PLAN_STATUS)}</p>
+    <details class="card">
+      <summary>How we keep it cheap</summary>
+      <p class="muted small">Our biggest cost is fare data, about $${(COSTS.perSearch * COSTS.searchesPerWatch).toFixed(2)} a month for each route we watch. When several members watch the same route, they share one search, so the cost is split. That's why plans have a set number of watches, and why we can charge less than most fare-alert services.</p>
+    </details>`;
+  view.querySelectorAll('input[name="period"]').forEach((r) => r.addEventListener("change", () => plansScreen(r.value)));
+  setActions("");
+}
+
+// ---------- Alert settings ----------
+const SETTINGS_KEY = "cw-settings";
+function loadSettings() {
+  try { return { when: "instant", which: "any", quiet: false, from: "22:00", to: "07:00", ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") }; }
+  catch { return { when: "instant", which: "any", quiet: false, from: "22:00", to: "07:00" }; }
+}
+function settingsScreen() {
+  const s = loadSettings();
+  const radio = (name, value, label, sub) => `<label class="option"><input type="radio" name="${name}" value="${value}" ${s[name] === value ? "checked" : ""}>
+    <span><strong>${label}</strong><span class="meta small">${sub}</span></span></label>`;
+  view.innerHTML = `
+    <a class="back" href="#/">← Your watches</a>
+    <h1>Alert settings</h1>
+    <form id="settings">
+      <fieldset class="card"><legend>How we reach you</legend>
+        <label class="switch"><span><strong>Email</strong><br><span class="muted small">Your waitlist email</span></span><input type="checkbox" checked disabled></label>
+        <label class="switch"><span><strong>Text message</strong><br><span class="muted small">Coming later</span></span><input type="checkbox" disabled></label>
+      </fieldset>
+      <fieldset class="card"><legend>When</legend>
+        ${radio("when", "instant", "The moment a fare drops", "Best for deals that vanish in hours")}
+        ${radio("when", "daily", "One summary a day", "Every deal from the last 24 hours, at 8 am")}
+      </fieldset>
+      <fieldset class="card"><legend>Which drops</legend>
+        ${radio("which", "any", "Any real drop", "15% and $150 or more below the usual price")}
+        ${radio("which", "big", "Only big drops", "30% or more below the usual price")}
+      </fieldset>
+      <fieldset class="card"><legend>Quiet hours</legend>
+        <label class="switch"><span><strong>Hold alerts overnight</strong><br><span class="muted small">We'll send them when quiet hours end</span></span><input type="checkbox" name="quiet" ${s.quiet ? "checked" : ""}></label>
+        <div class="two" id="quiet-times" ${s.quiet ? "" : "hidden"}>
+          <label class="field"><span class="meta small">From</span><input type="time" name="from" value="${s.from}"></label>
+          <label class="field"><span class="meta small">To</span><input type="time" name="to" value="${s.to}"></label>
+        </div>
+      </fieldset>
+    </form>
+    <p class="muted small">Sample data: settings are kept on this device only, and no alerts are sent from this prototype.</p>`;
+  const f = document.getElementById("settings");
+  f.quiet.addEventListener("change", () => { document.getElementById("quiet-times").hidden = !f.quiet.checked; });
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const next = { when: f.when.value, which: f.which.value, quiet: f.quiet.checked, from: f.from.value, to: f.to.value };
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* private mode: keep for this visit only */ }
+    toast("Settings saved.");
+  });
+  setActions(`<button class="btn primary" type="submit" form="settings">Save settings</button>`);
+}
+
 function notFound() {
   view.innerHTML = `<h1>That watch isn't here</h1><p class="muted">It may have been removed.</p>`;
   setActions(`<a class="btn primary" href="#/">See your watches</a>`);
@@ -302,7 +438,11 @@ function route() {
   else if (screen === "w") watchScreen(id);
   else if (screen === "alert") alertScreen(id);
   else if (screen === "new") newScreen(id);
+  else if (screen === "plans") plansScreen();
+  else if (screen === "settings") settingsScreen();
   else listScreen();
+  document.querySelectorAll("nav a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#/${screen}`));
+  document.querySelectorAll("nav a[aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
