@@ -52,3 +52,30 @@ test("the app has plans and settings screens, linked from the header", () => {
   assert.match(appJs, /screen === "plans"\) plansScreen\(\)/);
   assert.match(appJs, /screen === "settings"\) settingsScreen\(\)/);
 });
+
+import { freeDelayHours, SUMMARY_HOUR, SUMMARY_TZ } from "../site/app/plans.js";
+
+test("free users' daily summary goes out at 8 am Denver time", () => {
+  assert.equal(SUMMARY_HOUR, 8);
+  assert.equal(SUMMARY_TZ, "America/Denver");
+});
+
+test("the free-plan delay is worked out from when the drop was spotted", () => {
+  // 5 am in Denver (12:00 UTC in December): next summary at 8 am, 3 hours later.
+  assert.equal(freeDelayHours(Date.parse("2026-12-07T12:00:00Z")), 3);
+  // 9 am in Denver: the summary has just gone, so the next is 23 hours later.
+  assert.equal(freeDelayHours(Date.parse("2026-12-07T16:00:00Z")), 23);
+  // 7:30 pm in Denver (02:30 UTC next day): 12.5 hours.
+  assert.equal(freeDelayHours(Date.parse("2026-12-08T02:30:00Z")), 12.5);
+});
+
+test("upgrade prompts link to the plans screen and say when a price may be gone", () => {
+  assert.match(appJs, /function upgradeCard/);
+  assert.match(appJs, /may be gone by then/);
+  assert.match(appJs, /href="#\/plans"/);
+});
+
+test("you can preview the app as Free, Plus or Pro", () => {
+  for (const id of ["free", "plus", "pro"]) assert.match(appJs, new RegExp(`value="\\$\\{p\\.id\\}"|value="${id}"`));
+  assert.match(appJs, /name="previewPlan"/);
+});

@@ -1,7 +1,7 @@
 // Cabin Window app prototype. Runs entirely on SAMPLE DATA from ./sample-data.js.
 // Screens: #/ (your watches), #/add, #/w/<id> (one watch), #/alert/<id> (email preview).
-import { WATCHES } from "./sample-data.js";
-import { PLANS, PLAN_STATUS, yearlySaving, COSTS } from "./plans.js";
+import { WATCHES, NOW } from "./sample-data.js";
+import { PLANS, PLAN_STATUS, yearlySaving, COSTS, freeDelayHours } from "./plans.js";
 import { ALLIANCES, allianceMembers, airlineName, searchAirlines, describeAirlines } from "./airlines.js";
 let airportsLoading = null, airports = null; // loaded only when needed, so the app opens fast
 const loadAirports = () => (airportsLoading ??= import("./airports.js").then((m) => (airports = m)));
@@ -37,19 +37,47 @@ function chip(w) {
   return `<span class="chip">Learning this ${w.kind === "flight" ? "flight" : "route"} · ${w.history.length} prices so far</span>`;
 }
 
+// ---------- Which plan is being previewed (Free shows upgrade prompts) ----------
+const PLAN_KEY = "cw-preview-plan";
+let currentPlan = (() => { try { return localStorage.getItem(PLAN_KEY) || "free"; } catch { return "free"; } })();
+const plan = () => PLANS.find((p) => p.id === currentPlan) ?? PLANS[0];
+const onFree = () => currentPlan === "free";
+const onPro = () => currentPlan === "pro";
+const seatsText = (w, long) => (w.seatsLeft === null ? "" : onFree() ? "Seats left: on Plus · "
+  : long ? `${w.seatsLeft} business seats left (from the airline's seat map) · ` : `${w.seatsLeft} business seats left · `);
+
+// One honest upgrade prompt: what this plan misses, worked out from real numbers.
+function upgradeCard(text, cta = "See plans") {
+  return `<a class="card upsell" href="#/plans"><span>${text}</span><span class="upsell-cta">${cta} →</span></a>`;
+}
+function freeDelayCard(w) {
+  if (!onFree() || (w.status !== "drop" && w.status !== "target")) return "";
+  const delay = freeDelayHours(NOW - w.lastCheckedMin * 60e3);
+  const hours = delay < 1 ? "under an hour" : `about ${Math.round(delay)} hour${Math.round(delay) === 1 ? "" : "s"}`;
+  const gone = w.window.status === "estimate" && delay > w.window.hours
+    ? ` The estimated window is ${w.window.text.split(". ")[0].toLowerCase()}, so the lower price may be gone by then.` : "";
+  return upgradeCard(`<strong>On Free, you'd hear about this in the 8 am summary, ${hours} after we spotted it.</strong>${gone} Plus tells you the moment it drops, for $6 a month.`);
+}
+
 function setActions(html) { actions.innerHTML = html ? `<div>${html}</div>` : ""; }
 
 // ---------- Your watches ----------
 function listScreen() {
   const order = { drop: 0, target: 1, normal: 2, "not-enough-history": 3 };
   const sorted = [...watches].sort((a, b) => (a.paused - b.paused) || (order[a.status] - order[b.status]));
-  const deals = watches.filter((w) => !w.paused && (w.status === "drop" || w.status === "target")).length;
+  const deals = sorted.slice(0, plan().watches).filter((w) => !w.paused && (w.status === "drop" || w.status === "target")).length;
   view.innerHTML = `
     <div style="display:grid;gap:6px">
       <h1>Your watches</h1>
       <p class="muted">${deals ? `${deals} ${deals === 1 ? "fare is" : "fares are"} worth a look right now.` : "Nothing below the usual price right now. We'll tell you the moment that changes."}</p>
     </div>
-    ${sorted.map((w) => `
+    ${onFree() && sorted.length > plan().watches ? upgradeCard(`<strong>Free includes ${plan().watches} watch.</strong> You have ${sorted.length}. Plus watches 3 routes or exact flights, with instant alerts, for $6 a month.`) : ""}
+    ${sorted.map((w, i) => i >= plan().watches ? `
+      <a class="card locked" href="#/plans" aria-label="${esc(title(w))}: needs a bigger plan">
+        <div class="row"><span class="route">${esc(title(w))}</span><span class="chip target">${currentPlan === "plus" ? "Pro" : "Plus"}</span></div>
+        <div class="meta">${esc(w.when)} · ${esc(w.trip)}</div>
+        <div class="meta small">Your plan includes ${plan().watches} ${plan().watches === 1 ? "watch" : "watches"}. Upgrade to keep watching this one.</div>
+      </a>` : `
       <a class="card${w.status === "drop" && !w.paused ? " gold" : ""}" href="#/w/${w.id}">
         <div class="row"><span class="route">${esc(title(w))}</span>${chip(w)}</div>
         <div class="row">
@@ -57,7 +85,7 @@ function listScreen() {
         </div>
         <div class="meta">${esc(w.when)} · ${esc(w.trip)}${airlinesNote(w)}</div>
         ${w.status === "drop" && !w.paused ? `<div class="small"><span class="label">How long you have:</span> ${esc(w.window.text)}</div>` : ""}
-        <div class="meta small">Checked ${ago(w.lastCheckedMin)} · ${w.seatsLeft !== null ? `${w.seatsLeft} business seats left · ` : ""}Sample data</div>
+        <div class="meta small">Checked ${ago(w.lastCheckedMin)} · ${seatsText(w)}Sample data</div>
       </a>`).join("")}
     <p class="muted small">${SAMPLE_NOTE}</p>`;
   setActions(`<a class="btn primary" href="#/add">Add a watch</a>`);
@@ -124,14 +152,15 @@ function watchScreen(id) {
       <div class="row"><span class="price">${w.price === null ? "No price yet" : money(w.price)}</span>${chip(w)}</div>
       ${w.usual ? `<p class="muted">Usually ${money(w.usual)} · you'd save about ${money(Math.max(0, w.usual - w.price))}</p>` : `<p class="muted">We're still learning the usual price for this ${w.kind}. ${w.target ? `Your alert: below ${money(w.target)}.` : ""}</p>`}
       ${w.price === null ? `<p class="muted small">First prices arrive within about 6 hours of adding a watch.</p>` : chart(w)}
-      <p class="meta small">Checked ${ago(w.lastCheckedMin)}, several times a day · ${w.seatsLeft !== null ? `${w.seatsLeft} business seats left (from the airline's seat map) · ` : ""}Sample data</p>
+      <p class="meta small">Checked ${ago(w.lastCheckedMin)}, several times a day · ${seatsText(w, true)}Sample data</p>
       <details>
         <summary>How we decide it's a real drop</summary>
         <p class="muted small">The usual price is the middle price of every check in the last 14 days. We call it a drop when today's price is at least 15% and $150 below that, and only once we've seen at least 20 prices over 7 days. Until then, we only alert you if a price beats your own target.</p>
       </details>
     </section>
     ${windowCard(w)}
-    ${trackingCard(w)}
+    ${freeDelayCard(w)}
+    ${w.tracking && !onPro() ? upgradeCard(`<strong>Live flight status is on Pro.</strong> Delays, gate changes and cancellations for this flight, sent to you as they happen. $12 a month.`) : trackingCard(w)}
     <div class="btn-row">
       <button class="btn ghost" type="button" id="pause">${w.paused ? "Resume this watch" : "Pause this watch"}</button>
       <a class="btn ghost" href="#/alert/${w.id}">Preview the alert</a>
@@ -167,7 +196,7 @@ function alertScreen(id) {
       <div class="body">
         <div><div class="eprice">${money(w.price)}</div><div>${esc(title(w))} · business · ${esc(w.when)}</div></div>
         ${w.usual ? `<div>Usually ${money(w.usual)}. That's about ${money(w.usual - w.price)} less than normal for this route.</div>` : ""}
-        ${w.seatsLeft !== null ? `<div>${w.seatsLeft} business seats left at this price, from the airline's seat map.</div>` : ""}
+        ${w.seatsLeft !== null && !onFree() ? `<div>${w.seatsLeft} business seats left at this price, from the airline's seat map.</div>` : ""}
         <div class="ewindow"><strong>How long you have</strong><br>${esc(windowLine)}</div>
         <div class="ebtn" role="img" aria-label="See this fare button (${NO_LIVE})">See this fare</div>
         <div style="font-size:14px;color:#4A5568">Why you got this: you're watching ${esc(title(w))}, and today's price is well below its usual price.</div>
@@ -186,7 +215,7 @@ function addScreen() {
     <form id="add" novalidate>
       <div class="seg" role="radiogroup" aria-label="What to watch">
         <label><input type="radio" name="kind" value="route" checked><span>A route</span></label>
-        <label><input type="radio" name="kind" value="flight"><span>One flight</span></label>
+        <label><input type="radio" name="kind" value="flight"><span>One flight${onFree() ? ` <span class="tag-plus">Plus</span>` : ""}</span></label>
       </div>
 
       <div id="route-fields" style="display:grid;gap:18px">
@@ -212,7 +241,8 @@ function addScreen() {
       <div id="flight-fields" style="display:grid;gap:18px" hidden>
         <label class="field"><span>Flight number</span><input type="text" name="flight" placeholder="e.g. LH 481" autocomplete="off" autocapitalize="characters" aria-describedby="flight-err"><span class="hint">We'll fill in the route from the flight number.</span><span class="error" id="flight-err" hidden></span></label>
         <label class="field"><span>Date</span><input type="date" name="date" aria-describedby="date-err"><span class="error" id="date-err" hidden></span></label>
-        <label class="switch"><span><strong>Also track live status</strong><br><span class="muted small">Delays, gate changes and cancellations</span></span><input type="checkbox" name="track" checked></label>
+        <label class="switch"><span><strong>Also track live status</strong><br><span class="muted small">Delays, gate changes and cancellations</span></span><input type="checkbox" name="track" ${onPro() ? "checked" : "disabled"}></label>
+        ${onPro() ? "" : `<p class="meta small">Live status is on Pro. <a href="#/plans">See plans</a></p>`}
       </div>
 
       <fieldset><legend>Airlines</legend>
@@ -254,7 +284,7 @@ function addScreen() {
     document.getElementById("target-field").hidden = f.alert.value !== "target";
   };
   f.addEventListener("change", show);
-  setActions(`<button class="btn primary" type="submit" form="add">Start watching</button>`);
+  setActions(`<p class="error" id="limit-err" role="alert" hidden style="text-align:center;margin:0"></p><button class="btn primary" type="submit" form="add">Start watching</button>`);
 
   f.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -298,6 +328,13 @@ function addScreen() {
     }
     const first = Object.keys(errs)[0];
     if (first) { f[first].focus(); return; }
+    const limitErr = document.getElementById("limit-err");
+    const used = watches.length;
+    const blocked = (onFree() && f.kind.value === "flight") ? "Watching one exact flight is on Plus." :
+      used >= plan().watches ? `Your plan includes ${plan().watches} ${plan().watches === 1 ? "watch" : "watches"}, and you're using ${used}.` : "";
+    limitErr.hidden = !blocked;
+    limitErr.innerHTML = blocked ? `${blocked} <a href="#/plans">See plans</a>, or remove a watch first. (This is a preview, so nothing is charged.)` : "";
+    if (blocked) { limitErr.scrollIntoView({ block: "center" }); return; }
 
     watches.unshift({ ...w, price: null, target, airlines, history: [], pastDropHours: [], seatsLeft: null, seatsSource: null, lastCheckedMin: 0,
       status: "not-enough-history", usual: null, window: { status: "not-enough-history", hours: null, confidence: null, basedOn: 0, text: "Not enough history yet" },
@@ -456,12 +493,16 @@ function settingsScreen() {
     <a class="back" href="#/">← Your watches</a>
     <h1>Alert settings</h1>
     <form id="settings">
+      <fieldset class="card"><legend>Preview the app as</legend>
+        <div class="pills">${PLANS.map((p) => `<label><input type="radio" name="previewPlan" value="${p.id}" ${p.id === currentPlan ? "checked" : ""}><span>${p.name}</span></label>`).join("")}</div>
+        <p class="meta small">For trying the prototype: see what each plan includes. Nothing is charged.</p>
+      </fieldset>
       <fieldset class="card"><legend>How we reach you</legend>
         <label class="switch"><span><strong>Email</strong><br><span class="muted small">Your waitlist email</span></span><input type="checkbox" checked disabled></label>
         <label class="switch"><span><strong>Text message</strong><br><span class="muted small">Coming later</span></span><input type="checkbox" disabled></label>
       </fieldset>
       <fieldset class="card"><legend>When</legend>
-        ${radio("when", "instant", "The moment a fare drops", "Best for deals that vanish in hours")}
+        ${onFree() ? `<p class="meta small">On Free, alerts come in one summary a day at 8 am. <a href="#/plans">Instant alerts are on Plus.</a></p>` : radio("when", "instant", "The moment a fare drops", "Best for deals that vanish in hours")}
         ${radio("when", "daily", "One summary a day", "Every deal from the last 24 hours, at 8 am")}
       </fieldset>
       <fieldset class="card"><legend>Which drops</legend>
@@ -479,9 +520,16 @@ function settingsScreen() {
     <p class="muted small">Sample data: settings are kept on this device only, and no alerts are sent from this prototype.</p>`;
   const f = document.getElementById("settings");
   f.quiet.addEventListener("change", () => { document.getElementById("quiet-times").hidden = !f.quiet.checked; });
+  f.addEventListener("change", (e) => {
+    if (e.target.name !== "previewPlan") return;
+    currentPlan = e.target.value;
+    try { localStorage.setItem(PLAN_KEY, currentPlan); } catch { /* keep for this visit only */ }
+    toast(`Previewing ${plan().name}.`);
+    settingsScreen();
+  });
   f.addEventListener("submit", (e) => {
     e.preventDefault();
-    const next = { when: f.when.value, which: f.which.value, quiet: f.quiet.checked, from: f.from.value, to: f.to.value };
+    const next = { when: f.when ? f.when.value : "daily", which: f.which.value, quiet: f.quiet.checked, from: f.from.value, to: f.to.value };
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* private mode: keep for this visit only */ }
     toast("Settings saved.");
   });

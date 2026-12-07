@@ -38,3 +38,17 @@ export function expectedMonthlyCost(p) {
   const card = p.monthly ? p.monthly * COSTS.cardPercent + COSTS.cardFixed : 0;
   return data + card;
 }
+
+// Free plan: one summary email a day, at 8 am Denver time.
+export const SUMMARY_HOUR = 8;
+export const SUMMARY_TZ = "America/Denver";
+
+/** Hours between a drop being spotted and the next free daily summary. */
+export function freeDelayHours(spottedAt) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: SUMMARY_TZ, hour: "numeric", minute: "numeric", hourCycle: "h23" })
+    .formatToParts(new Date(spottedAt));
+  const h = Number(parts.find((p) => p.type === "hour").value), m = Number(parts.find((p) => p.type === "minute").value);
+  let d = SUMMARY_HOUR - (h + m / 60);
+  if (d <= 0) d += 24;
+  return Math.round(d * 100) / 100;
+}
