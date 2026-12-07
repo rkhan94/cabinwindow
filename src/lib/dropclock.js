@@ -44,6 +44,14 @@ export function survival(drops) {
 
 const round = (x) => Math.round(x * 100) / 100;
 
+/** A chance in plain words. Never "0 in 10" or "10 in 10": we are never that sure either way. */
+export function chanceWords(p) {
+  const tenths = Math.round(p * 10);
+  if (tenths < 1) return "less than 1 in 10";
+  if (tenths > 9) return "more than 9 in 10";
+  return `${tenths} in 10`;
+}
+
 /**
  * @param {{past:{hours:number, ended:boolean, depth?:number, seatsLeft?:number|null, daysOut?:number}[],
  *          now:{depth?:number, seatsLeft?:number|null, daysOut?:number}}} input
@@ -72,6 +80,6 @@ export function dropClock({ past = [], now = {} }) {
   return {
     status: "estimate", hours, atLeast, confidence, basedOn: Math.round(similar), chances,
     text: `${head}. Confidence: ${confidence}. An estimate, not a guarantee.`,
-    chanceText: `Still there in 2 hours: ${Math.round(chances[2] * 10)} in 10. In 12 hours: ${Math.round(chances[12] * 10)} in 10.`,
+    chanceText: `Still there in 2 hours: ${chanceWords(chances[2])}. In 12 hours: ${chanceWords(chances[12])}.`,
   };
 }

@@ -3,7 +3,7 @@
 // until the owner approves it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropClock, survival } from "../src/lib/dropclock.js";
+import { dropClock, survival, chanceWords } from "../src/lib/dropclock.js";
 
 const ended = (hours, o = {}) => ({ hours, ended: true, depth: 0.2, seatsLeft: 5, daysOut: 60, ...o });
 const running = (hours, o = {}) => ({ ...ended(hours, o), ended: false });
@@ -51,7 +51,7 @@ test("the words always say it's an estimate, with the chances in plain language"
   const past = [3, 5, 6, 8, 9, 12, 14, 18, 24, 30].map((h) => ended(h));
   const r = dropClock({ past, now: { depth: 0.2, seatsLeft: 5, daysOut: 60 } });
   assert.match(r.text, /An estimate, not a guarantee\./);
-  assert.match(r.chanceText, /^Still there in 2 hours: \d+ in 10\. In 12 hours: \d+ in 10\.$/);
+  assert.match(r.chanceText, /^Still there in 2 hours: (\d in 10|less than 1 in 10|more than 9 in 10)\. In 12 hours: (\d in 10|less than 1 in 10|more than 9 in 10)\.$/);
 });
 
 test("survival curve: the textbook example", () => {
@@ -61,4 +61,25 @@ test("survival curve: the textbook example", () => {
   assert.equal(s(1), 0.8);
   assert.ok(Math.abs(s(2) - 0.6) < 1e-9);
   assert.equal(s(3), 0);
+});
+
+test("chances are never shown as 0 in 10 or 10 in 10", () => {
+  assert.equal(chanceWords(0), "less than 1 in 10");
+  assert.equal(chanceWords(0.04), "less than 1 in 10");
+  assert.equal(chanceWords(0.05), "1 in 10");
+  assert.equal(chanceWords(0.5), "5 in 10");
+  assert.equal(chanceWords(0.94), "9 in 10");
+  assert.equal(chanceWords(0.95), "more than 9 in 10");
+  assert.equal(chanceWords(1), "more than 9 in 10");
+});
+
+test("no window's words ever say 0 in 10 or 10 in 10, and every window has a confidence level", () => {
+  const e = (hours, o) => ({ hours, ended: true, ...o });
+  const past = [...[2, 3, 3, 4, 5, 5, 6].map((h) => e(h, { depth: 0.4, seatsLeft: 2, daysOut: 10 })),
+    ...[20, 24, 28, 30, 36, 40, 48].map((h) => e(h, { depth: 0.16, seatsLeft: 9, daysOut: 120 }))];
+  for (const now of [{ depth: 0.38, seatsLeft: 2, daysOut: 12 }, { depth: 0.17, seatsLeft: 9, daysOut: 110 }]) {
+    const r = dropClock({ past, now });
+    assert.doesNotMatch(r.chanceText, /\b(0|10) in 10/);
+    assert.match(r.text, /Confidence: (low|medium|high)\. An estimate, not a guarantee\./);
+  }
 });
