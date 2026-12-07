@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1420">
 <meta name="robots" content="noindex">
-<title>Cabin Window app (prototype, sample data)</title>
+<title>CabinWindow app (prototype, sample data)</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
@@ -27,7 +28,8 @@
   .topbar { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:12px;
             padding:6px 16px; background:rgba(14,20,32,.92); backdrop-filter:blur(10px);
             border-bottom:1px solid var(--line); }
-  .brand { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:18px; text-decoration:none; }
+  .brand { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:18px; text-decoration:none;  display:inline-flex; align-items:center; gap:8px; letter-spacing:-0.01em; }
+  .brand-w { color:#E8B34B; }
   .strip { background:#2A2312; color:var(--gold); font-size:13px; font-weight:600; text-align:center; padding:calc(6px + env(safe-area-inset-top)) 16px 6px; }
   nav { display:flex; gap:4px; }
   nav a { min-height:44px; display:inline-flex; align-items:center; padding:0 12px; border-radius:10px; text-decoration:none; color:var(--muted); font-weight:500; }
@@ -159,7 +161,9 @@
 <body>
 <div class="strip" role="note">Sample data: every fare here is made up</div>
 <header class="topbar">
-  <a class="brand" href="#/">Cabin Window</a>
+  <a class="brand" aria-label="CabinWindow" href="#/"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true" focusable="false"><rect x="8.5" y="2.5" width="31" height="43" rx="15.5" fill="#18202F" stroke="#F2F4F8" stroke-width="3"/>
+  <polyline points="15,17.5 21.5,24 26,20 33,31.5" fill="none" stroke="#E8B34B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="33" cy="31.5" r="3.2" fill="#4ADE80"/></svg><span>Cabin<span class="brand-w">Window</span></span></a>
   <nav aria-label="Main"><a href="#/plans">Plans</a><a href="#/settings">Settings</a></nav>
 </header>
 <main id="view" tabindex="-1" aria-live="polite"></main>

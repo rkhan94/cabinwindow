@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const page = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
-export const PRIVACY = "We store only your email, your home airport, the plan you'd pick and the time you joined, use them only to tell you when Cabin Window opens, and never share or sell them.";
+export const PRIVACY = "We store only your email, your home airport, the plan you'd pick and the time you joined, use them only to tell you when CabinWindow opens, and never share or sell them.";
 
 test("the privacy placeholder is gone", () => {
   assert.doesNotMatch(page, /PRIVACY LINE/);

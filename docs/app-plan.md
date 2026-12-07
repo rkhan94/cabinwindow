@@ -1,4 +1,4 @@
-# Cabin Window: plan for the full app (price alerts + flight tracking)
+# CabinWindow: plan for the full app (price alerts + flight tracking)
 
 ## Context
 Today the project is a waitlist only: `site/index.html`, `functions/api/waitlist.js`, `functions/admin.js`, a D1 table in `migrations/0001_waitlist.sql`, 28 passing tests in `test/` (node:test + Wrangler's local D1 via `test/helpers.js`). Deploy of the waitlist is still waiting for the owner's yes.
@@ -55,7 +55,7 @@ The privacy line and a privacy page must be updated to match this list before an
 - **Budget cap:** the watcher stops for the day at the owner's approved search count, and the owner gets one email saying so.
 
 ## Best-in-class experience (the bar for every stage)
-Competitors (Going, Thrifty Traveler, Premium-Flights, FareDrop) send a deal and stop there. Cabin Window should win on three things: fewer, better alerts; set-up in seconds; and honesty about what we know.
+Competitors (Going, Thrifty Traveler, Premium-Flights, FareDrop) send a deal and stop there. CabinWindow should win on three things: fewer, better alerts; set-up in seconds; and honesty about what we know.
 
 **Set-up in under 30 seconds, on a phone**
 - One screen to add a watch. Type a city or airport ("Denver", "London"), pick dates loosely ("any time in May", "a weekend in March") or exact. Or type a flight ("UA 900 14 May") and the route fills itself in.

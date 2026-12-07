@@ -1,4 +1,4 @@
-# Cabin Window: brief for Claude Code
+# CabinWindow: brief for Claude Code
 
 ## What this is
 A subscription service that watches business-class fares on chosen routes. When a price drops, subscribers get an alert by email, text or phone, with the new price, the old price, and an estimate of how long the lower price is likely to last (the "buying window").

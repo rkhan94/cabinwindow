@@ -1,4 +1,4 @@
-// Cabin Window app prototype. Runs entirely on SAMPLE DATA from ./sample-data.js.
+// CabinWindow app prototype. Runs entirely on SAMPLE DATA from ./sample-data.js.
 // Screens: #/ (your watches), #/add, #/w/<id> (one watch), #/alert/<id> (email preview).
 import { WATCHES, NOW } from "./sample-data.js";
 import { PLANS, PLAN_STATUS, yearlySaving, COSTS, freeDelayHours } from "./plans.js";
@@ -195,7 +195,7 @@ function alertScreen(id) {
     <h1>The alert email</h1>
     <p class="muted">${deal ? "This is what lands in your inbox the moment the price drops." : "This watch hasn't dropped, so no email would go out. Here's what one would look like."}</p>
     <article class="email" aria-label="Alert email preview">
-      <header><span class="small" style="opacity:.75">From Cabin Window · Sample data</span><strong>${esc(subject)}</strong></header>
+      <header><span class="small" style="opacity:.75">From CabinWindow · Sample data</span><strong>${esc(subject)}</strong></header>
       <div class="body">
         <div><div class="eprice">${money(w.price)}</div><div>${esc(title(w))} · ${esc(cabinLower(w))} · ${esc(w.when)}</div></div>
         ${w.usual ? `<div>Usually ${money(w.usual)}. That's about ${money(w.usual - w.price)} less than normal for this route.</div>` : ""}

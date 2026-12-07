@@ -13,7 +13,7 @@ const PRIVATE_HEADERS = {
 function denied() {
   return new Response("This page is private.", {
     status: 401,
-    headers: { ...PRIVATE_HEADERS, "www-authenticate": 'Basic realm="Cabin Window waitlist", charset="UTF-8"' },
+    headers: { ...PRIVATE_HEADERS, "www-authenticate": 'Basic realm="CabinWindow waitlist", charset="UTF-8"' },
   });
 }
 

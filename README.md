@@ -1,4 +1,4 @@
-# Cabin Window
+# CabinWindow
 
 Business-class fare alerts with a buying window: when a fare drops on a route you watch, you get an alert and an honest estimate of how long the price is likely to last.
 

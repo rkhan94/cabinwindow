@@ -7,7 +7,7 @@ Watch business-class fares. When one drops, tell subscribers at once and estimat
 People who pay for business class with their own money or their company's and fly the same long-haul routes more than once a year.
 
 ## What makes it different
-Other services send the deal. Cabin Window also says how long it is likely to last, with a confidence level. That estimate must be honest or the product loses trust.
+Other services send the deal. CabinWindow also says how long it is likely to last, with a confidence level. That estimate must be honest or the product loses trust.
 
 ## Competition (prices checked 7 Dec 2026)
 - Going Elite: $199 a year; the tier that includes business and first class deals.

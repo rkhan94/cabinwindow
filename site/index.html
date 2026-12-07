@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cabin Window: fare-drop alerts for every cabin, with a buying window</title>
+<title>CabinWindow: fare-drop alerts for every cabin, with a buying window</title>
 <meta name="description" content="Alerts when fares drop on your routes, in economy, premium economy, business or first, with an honest estimate of how long the price will last.">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
@@ -12,7 +13,8 @@
   * { box-sizing: border-box; }
   body { margin:0; background:var(--ground); color:var(--ink); font:17px/1.55 Inter, system-ui, sans-serif; }
   main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; display:grid; gap:28px; }
-  .brand { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:20px; }
+  .brand { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:20px;  display:inline-flex; align-items:center; gap:8px; letter-spacing:-0.01em; }
+  .brand-w { color:#E8B34B; }
   h1 { font-family:"Space Grotesk", sans-serif; font-size: clamp(34px, 7vw, 52px); line-height:1.05; margin:0; text-wrap:balance; }
   p { margin:0; color:var(--muted); }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; display:grid; gap:10px; }
@@ -58,10 +60,12 @@
 </head>
 <body>
 <main>
-  <div class="brand">Cabin Window</div>
+  <div class="brand"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true" focusable="false"><rect x="8.5" y="2.5" width="31" height="43" rx="15.5" fill="#18202F" stroke="#F2F4F8" stroke-width="3"/>
+  <polyline points="15,17.5 21.5,24 26,20 33,31.5" fill="none" stroke="#E8B34B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="33" cy="31.5" r="3.2" fill="#4ADE80"/></svg><span>Cabin<span class="brand-w">Window</span></span></div>
 
   <h1>Your seat, when the price drops.</h1>
-  <p>Cabin Window watches fares on the routes you fly, in the cabin you choose: economy, premium economy, business or first. When one drops, you hear about it at once, with an honest estimate of how long you have to buy.</p>
+  <p>CabinWindow watches fares on the routes you fly, in the cabin you choose: economy, premium economy, business or first. When one drops, you hear about it at once, with an honest estimate of how long you have to buy.</p>
 
   <section class="card" aria-label="Example alert">
     <span class="tag">Example alert, sample data</span>
@@ -94,7 +98,7 @@
       <button type="submit">Join the waitlist</button>
       <div id="status" role="status" aria-live="polite"></div>
     </form>
-    <small>We store only your email, your home airport, the plan you'd pick and the time you joined, use them only to tell you when Cabin Window opens, and never share or sell them.</small>
+    <small>We store only your email, your home airport, the plan you'd pick and the time you joined, use them only to tell you when CabinWindow opens, and never share or sell them.</small>
   </section>
 
   <a class="preview" href="/app/">Preview the app (sample data) →</a>
@@ -109,7 +113,7 @@
   </section>
 
   <section aria-labelledby="why">
-    <h2 id="why">Why Cabin Window</h2>
+    <h2 id="why">Why CabinWindow</h2>
     <div class="grid">
       <div class="card"><strong>How long you have</strong><p>Most alerts say "book fast". We estimate how long the price is likely to last, with a confidence level, or say plainly when we don't know yet.</p></div>
       <div class="card"><strong>Seats left</strong><p>When the airline's seat map shows it, we tell you how many seats are left in your cabin at that price.</p></div>
