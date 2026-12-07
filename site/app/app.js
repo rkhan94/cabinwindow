@@ -2,6 +2,7 @@
 // Screens: #/ (your watches), #/add, #/w/<id> (one watch), #/alert/<id> (email preview).
 import { WATCHES } from "./sample-data.js";
 import { PLANS, PLAN_STATUS, yearlySaving, COSTS } from "./plans.js";
+import { ALLIANCES, allianceMembers, airlineName, searchAirlines, describeAirlines } from "./airlines.js";
 let airportsLoading = null, airports = null; // loaded only when needed, so the app opens fast
 const loadAirports = () => (airportsLoading ??= import("./airports.js").then((m) => (airports = m)));
 
@@ -16,6 +17,7 @@ const money = (n) => new Intl.NumberFormat("en-US", { style: "currency", currenc
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const city = (w, end) => (end === "from" ? w.fromCity : w.toCity) || w[end];
 const ago = (min) => (min < 1 ? "just now" : min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`);
+const airlinesNote = (w) => (w.airlines && w.airlines.mode !== "any" && w.airlines.codes?.length ? ` · ${esc(describeAirlines(w.airlines))}` : "");
 const title = (w) => (w.kind === "flight" ? `${w.flight} · ${w.from} → ${w.to}` : `${w.from} → ${w.to}`);
 
 function toast(text) {
@@ -53,7 +55,7 @@ function listScreen() {
         <div class="row">
           <span class="price">${w.price === null ? "No price yet" : money(w.price)}${w.usual ? ` <span class="was">usually ${money(w.usual)}</span>` : ""}</span>
         </div>
-        <div class="meta">${esc(w.when)} · ${esc(w.trip)}</div>
+        <div class="meta">${esc(w.when)} · ${esc(w.trip)}${airlinesNote(w)}</div>
         ${w.status === "drop" && !w.paused ? `<div class="small"><span class="label">How long you have:</span> ${esc(w.window.text)}</div>` : ""}
         <div class="meta small">Checked ${ago(w.lastCheckedMin)} · ${w.seatsLeft !== null ? `${w.seatsLeft} business seats left · ` : ""}Sample data</div>
       </a>`).join("")}
@@ -116,7 +118,7 @@ function watchScreen(id) {
     <a class="back" href="#/">← Your watches</a>
     <div style="display:grid;gap:4px">
       <h1>${esc(title(w))}</h1>
-      <p class="muted">${esc(city(w, "from"))} to ${esc(city(w, "to"))} · ${esc(w.when)} · ${esc(w.trip)}</p>
+      <p class="muted">${esc(city(w, "from"))} to ${esc(city(w, "to"))} · ${esc(w.when)} · ${esc(w.trip)}${airlinesNote(w)}</p>
     </div>
     <section class="card${w.status === "drop" ? " gold" : ""}" aria-label="Price">
       <div class="row"><span class="price">${w.price === null ? "No price yet" : money(w.price)}</span>${chip(w)}</div>
@@ -213,6 +215,24 @@ function addScreen() {
         <label class="switch"><span><strong>Also track live status</strong><br><span class="muted small">Delays, gate changes and cancellations</span></span><input type="checkbox" name="track" checked></label>
       </div>
 
+      <fieldset><legend>Airlines</legend>
+        <div class="pills">
+          <label><input type="radio" name="airmode" value="any" checked><span>Any airline</span></label>
+          <label><input type="radio" name="airmode" value="only"><span>Only these</span></label>
+          <label><input type="radio" name="airmode" value="avoid"><span>Avoid these</span></label>
+        </div>
+        <div id="air-pick" class="air-pick" hidden>
+          <div class="pills" aria-label="Alliances">${ALLIANCES.map((al) => `<button type="button" class="pill-btn" data-alliance="${al}">+ ${al}</button>`).join("")}</div>
+          <div class="field picker">
+            <label for="f-airsearch" class="meta small" style="font-weight:500">Add an airline</label>
+            <input id="f-airsearch" type="text" placeholder="Airline name or code, e.g. Emirates" autocomplete="off" spellcheck="false" aria-controls="l-air" aria-describedby="air-err">
+            <ul id="l-air" class="air-results" role="listbox" aria-label="Matching airlines" hidden></ul>
+          </div>
+          <ul class="chosen" id="air-chosen" aria-label="Chosen airlines"></ul>
+          <span class="error" id="air-err" hidden></span>
+        </div>
+      </fieldset>
+
       <fieldset><legend>Alert me</legend>
         <div class="pills">
           <label><input type="radio" name="alert" value="drop" checked><span>On any real drop</span></label>
@@ -224,6 +244,7 @@ function addScreen() {
 
   const f = document.getElementById("add");
   loadAirports().then((m) => { bindPicker(f.from, m); bindPicker(f.to, m); });
+  const chosenAirlines = bindAirlines(f);
   const show = () => {
     const flight = f.kind.value === "flight";
     document.getElementById("route-fields").hidden = flight;
@@ -263,6 +284,11 @@ function addScreen() {
     }
     const target = f.alert.value === "target" ? Number(f.target.value) : null;
     if (f.alert.value === "target" && !(target > 0)) errs.target = "Type the most you'd pay, for example 3000.";
+    const airlines = { mode: f.airmode.value, codes: [...chosenAirlines] };
+    const airErr = document.getElementById("air-err");
+    airErr.hidden = !(airlines.mode !== "any" && !airlines.codes.length);
+    airErr.textContent = airErr.hidden ? "" : "Pick at least one airline, or choose Any airline.";
+    if (!airErr.hidden && !Object.keys(errs).length) { document.getElementById("f-airsearch").focus(); return; }
 
     for (const name of ["from", "to", "flight", "date", "target"]) {
       const el = document.getElementById(`${name}-err`), input = f[name];
@@ -273,7 +299,7 @@ function addScreen() {
     const first = Object.keys(errs)[0];
     if (first) { f[first].focus(); return; }
 
-    watches.unshift({ ...w, price: null, target, history: [], pastDropHours: [], seatsLeft: null, seatsSource: null, lastCheckedMin: 0,
+    watches.unshift({ ...w, price: null, target, airlines, history: [], pastDropHours: [], seatsLeft: null, seatsSource: null, lastCheckedMin: 0,
       status: "not-enough-history", usual: null, window: { status: "not-enough-history", hours: null, confidence: null, basedOn: 0, text: "Not enough history yet" },
       source: "sample", paused: false, fresh: true });
     location.hash = `#/new/${w.id}`;
@@ -294,6 +320,41 @@ function newScreen(id) {
     </div>
     <p class="muted small">${SAMPLE_NOTE} In this prototype, nothing is actually being watched.</p>`;
   setActions(`<a class="btn primary" href="#/">See your watches</a>`);
+}
+
+// ---------- Airline choice ----------
+function bindAirlines(f) {
+  const chosen = new Set();
+  const pick = document.getElementById("air-pick"), list = document.getElementById("air-chosen");
+  const input = document.getElementById("f-airsearch"), results = document.getElementById("l-air");
+  // A whole alliance shows as one tag; other airlines one tag each.
+  const paint = () => {
+    const whole = ALLIANCES.filter((al) => allianceMembers(al).every((c) => chosen.has(c)));
+    const inWhole = new Set(whole.flatMap(allianceMembers));
+    list.innerHTML = whole.map((al) => `<li><span>${al} · ${allianceMembers(al).length} airlines</span>
+        <button type="button" data-remove-alliance="${al}" aria-label="Remove ${al}">×</button></li>`).join("")
+      + [...chosen].filter((c) => !inWhole.has(c)).map((c) => `<li><span>${esc(airlineName(c))}</span>
+        <button type="button" data-remove="${c}" aria-label="Remove ${esc(airlineName(c))}">×</button></li>`).join("");
+  };
+  f.addEventListener("change", (e) => { if (e.target.name === "airmode") pick.hidden = f.airmode.value === "any"; });
+  pick.addEventListener("click", (e) => {
+    const al = e.target.closest("[data-alliance]")?.dataset.alliance;
+    if (al) { allianceMembers(al).forEach((c) => chosen.add(c)); paint(); toast(`Added ${al} airlines.`); }
+    const rm = e.target.closest("[data-remove]")?.dataset.remove;
+    if (rm) { chosen.delete(rm); paint(); }
+    const rmAl = e.target.closest("[data-remove-alliance]")?.dataset.removeAlliance;
+    if (rmAl) { allianceMembers(rmAl).forEach((c) => chosen.delete(c)); paint(); }
+    const add = e.target.closest("[data-add]")?.dataset.add;
+    if (add) { chosen.add(add); input.value = ""; results.hidden = true; paint(); input.focus(); }
+  });
+  input.addEventListener("input", () => {
+    const found = searchAirlines(input.value);
+    results.hidden = !input.value.trim();
+    results.innerHTML = found.map((a) => `<li><button type="button" data-add="${a.code}"><b>${a.code}</b> ${esc(a.name)}${a.alliance ? ` <span class="meta small">· ${a.alliance}</span>` : ""}</button></li>`).join("")
+      || `<li class="meta small" style="padding:12px">No airline matches. Try its full name.</li>`;
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); results.querySelector("[data-add]")?.click(); } });
+  return chosen;
 }
 
 // ---------- Airport search box ----------

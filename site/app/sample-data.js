@@ -2,6 +2,8 @@
 // that shows it says "Sample data". Statuses and buying windows below were produced by
 // the real rules in src/lib (drop.js, window.js); test/app-sample.test.js checks they still match.
 
+import { allianceMembers } from "./airlines.js";
+
 export const NOW = Date.parse("2026-12-07T12:00:00Z");
 const HOUR = 3600e3;
 
@@ -24,6 +26,7 @@ export const WATCHES = [
     kind: "route",
     from: "DEN", fromCity: "Denver", to: "LHR", toCity: "London",
     when: "Any dates in March", trip: "Round trip, nonstop",
+    airlines: { mode: "only", codes: allianceMembers("oneworld") },
     price: 2640, target: null,
     history: history({ base: 4870, days: 30, seed: 7 }),
     pastDropHours: [3, 5, 6, 7, 8, 8, 9, 9, 9, 10, 11, 12, 14, 16, 20, 26, 31, 40],
