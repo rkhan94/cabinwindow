@@ -1,0 +1,13 @@
+{
+  "name": "cabinwindow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "db:local": "wrangler d1 migrations apply cabinwindow-waitlist --local",
+    "dev": "npm run db:local && wrangler pages dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}
