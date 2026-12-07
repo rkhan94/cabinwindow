@@ -9,5 +9,9 @@
   },
   "devDependencies": {
     "wrangler": "^4.171.1"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "zod": "^4.6.7"
   }
 }

@@ -216,6 +216,15 @@ function addScreen() {
   view.innerHTML = `
     <a class="back" href="#/">← Your watches</a>
     <h1>Add a watch</h1>
+    <form id="describe" class="card" novalidate>
+      <label class="field"><span>Describe your trip <span class="muted small">(optional)</span></span>
+        <textarea name="text" rows="2" maxlength="300" placeholder="Business class Denver to Islamabad in late March, under $3,000, Star Alliance only" aria-describedby="describe-msg"></textarea>
+      </label>
+      <button class="btn ghost" type="submit">Fill in the form for me</button>
+      <p class="meta small" id="describe-msg" role="status"></p>
+      <ul class="meta small" id="describe-notes" hidden></ul>
+      <p class="meta small">AI fills in the form below from your words. You check it before anything is saved. Prices and alerts never come from AI.</p>
+    </form>
     <form id="add" novalidate>
       <div class="seg" role="radiogroup" aria-label="What to watch">
         <label><input type="radio" name="kind" value="route" checked><span>A route</span></label>
@@ -292,6 +301,7 @@ function addScreen() {
     document.getElementById("target-field").hidden = f.alert.value !== "target";
   };
   f.addEventListener("change", show);
+  bindDescribe(f, chosenAirlines, show);
   setActions(`<p class="error" id="limit-err" role="alert" hidden style="text-align:center;margin:0"></p><button class="btn primary" type="submit" form="add">Start watching</button>`);
 
   f.addEventListener("submit", (e) => {
@@ -352,6 +362,46 @@ function addScreen() {
   });
 }
 
+// ---------- Describe your trip (AI fills the form; the person checks it) ----------
+function bindDescribe(f, chosenAirlines, show) {
+  const d = document.getElementById("describe"), msg = document.getElementById("describe-msg"), notes = document.getElementById("describe-notes");
+  const setRadio = (name, value) => { const el = f.querySelector(`input[name="${name}"][value="${value}"]`); if (el) el.checked = true; };
+  const setAirport = (input, a) => {
+    if (!a) return;
+    input.value = a.code; input.dataset.code = a.code; input.dataset.city = a.city;
+    const hint = document.getElementById(`${input.name}-hint`); if (hint) hint.textContent = a.city;
+  };
+  d.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = d.text.value.trim();
+    notes.hidden = true;
+    if (text.length < 3) { msg.textContent = "Type a sentence about your trip first."; d.text.focus(); return; }
+    msg.textContent = "Reading your trip…";
+    const btn = d.querySelector("button"); btn.disabled = true;
+    try {
+      const r = await fetch("/api/describe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.watch) { msg.textContent = data.message || "That didn't work. Fill in the form below instead."; return; }
+      const w = data.watch;
+      setRadio("kind", w.kind);
+      setAirport(f.from, w.from); setAirport(f.to, w.to);
+      if (w.flight) f.flight.value = w.flight;
+      if (w.kind === "flight" && w.dateFrom) f.date.value = w.dateFrom;
+      setRadio("cabin", w.cabin);
+      if (w.dateFrom) { setRadio("when", "exact"); f.out.value = w.dateFrom; f.back.value = w.dateTo ?? ""; }
+      setRadio("trip", w.trip);
+      if (w.target) { setRadio("alert", "target"); f.target.value = w.target; }
+      setRadio("airmode", w.airlines.mode);
+      chosenAirlines.clear(); w.airlines.codes.forEach((c) => chosenAirlines.add(c)); chosenAirlines.repaint();
+      show();
+      msg.textContent = "Filled in from your description. Check each part, then tap Start watching.";
+      notes.innerHTML = data.notes.map((n) => `<li>${esc(n)}</li>`).join(""); notes.hidden = !data.notes.length;
+    } catch {
+      msg.textContent = "Couldn't reach the trip helper. Fill in the form below instead.";
+    } finally { btn.disabled = false; }
+  });
+}
+
 // ---------- Just added ----------
 function newScreen(id) {
   const w = watches.find((x) => x.id === id);
@@ -400,6 +450,7 @@ function bindAirlines(f) {
       || `<li class="meta small" style="padding:12px">No airline matches. Try its full name.</li>`;
   });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); results.querySelector("[data-add]")?.click(); } });
+  chosen.repaint = () => { pick.hidden = f.airmode.value === "any"; paint(); };
   return chosen;
 }
 
