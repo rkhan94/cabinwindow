@@ -7,5 +7,5 @@ compatibility_date = "2026-11-01"
 binding = "DB"
 database_name = "cabinwindow-waitlist"
 # Placeholder for local use. Replaced with the real id when the owner approves deploying.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "2a6d42e1-54fa-4fb9-be63-98449df3905b"
 migrations_dir = "migrations"
