@@ -4,11 +4,18 @@
 //    still running count as "lasted at least this long", so long drops aren't ignored.
 // 2. Each past drop is weighted by how much it looked like today's: how deep it was, how many
 //    seats were left, how far from departure. Similar drops count fully, different ones barely.
-// 3. Confidence comes from how many *similar* drops we've seen (the sum of the weights), using
+// 3. The window is a high-probability one (owner, 7 Dec 2026): it ends at the last point where at
+//    least 8 in 10 similar drops were still running, not at the halfway point.
+// 4. Confidence comes from how many *similar* drops we've seen (the sum of the weights), using
 //    the same thresholds as the approved window (5 / 15 / 30). Too few: "not enough history yet".
 //
-// PROPOSAL (7 Dec 2026): not shown to subscribers until the owner approves it. See docs/drop-model.md.
-import { WINDOW_RULES, describe } from "./window.js";
+// Approved by the owner on 7 Dec 2026 as the window to buy, in place of the simple median in
+// window.js. The simple method is kept: windowRecord() stores both answers for every drop so they
+// can be checked against how long the drop really lasted once real fares arrive. See docs/drop-model.md.
+import { WINDOW_RULES, describe, estimateWindow } from "./window.js";
+
+// The window ends where the chance the price is still there would fall below this.
+export const SURE = 0.8;
 
 // How far apart two drops can be and still count as "similar" (one step = weight falls to about 0.6).
 export const SIMILAR = { depth: 0.08, logDaysOut: 0.5, seats: 3 };
@@ -60,7 +67,7 @@ export function dropClock({ past = [], now = {} }) {
   const valid = past.filter((d) => typeof d.hours === "number" && Number.isFinite(d.hours) && d.hours > 0);
   const finished = valid.filter((d) => d.ended);
   if (finished.length < WINDOW_RULES.low) {
-    return { status: "not-enough-history", hours: null, confidence: null, basedOn: finished.length, chances: null, text: "Not enough history yet", chanceText: "" };
+    return { status: "not-enough-history", hours: null, atLeast: null, under: null, confidence: null, basedOn: finished.length, chances: null, text: "Not enough history yet", chanceText: "" };
   }
 
   // Weight by similarity; if too few similar drops, fall back to all drops equally, at low confidence.
@@ -71,15 +78,31 @@ export function dropClock({ past = [], now = {} }) {
 
   const S = survival(drops);
   const eventTimes = [...new Set(drops.filter((d) => d.ended && d.w > 1e-6).map((d) => d.hours))].sort((a, b) => a - b);
-  const median = eventTimes.find((t) => S(t) <= 0.5);
-  const atLeast = median === undefined;
-  const hours = atLeast ? Math.max(...valid.map((d) => d.hours)) : median;
+  const sure = eventTimes.filter((t) => S(t) >= SURE - 1e-9); // times where at least 8 in 10 were still there
+  const atLeast = sure.length === eventTimes.length; // never fell below 8 in 10 in what we've seen
+  const under = sure.length === 0; // even the first drops to end took it below 8 in 10
+  const hours = atLeast ? Math.max(...valid.map((d) => d.hours)) : under ? eventTimes[0] : sure[sure.length - 1];
   const chances = { 2: round(S(2)), 6: round(S(6)), 12: round(S(12)), 24: round(S(24)) };
-  const head = atLeast ? `More than ${describe(hours).replace(/^About /, "").toLowerCase()}` : describe(hours);
+  const plain = describe(hours).replace(/^About /, "").toLowerCase();
+  const head = atLeast ? `More than ${plain}` : under ? `Under ${plain}` : describe(hours);
 
   return {
-    status: "estimate", hours, atLeast, confidence, basedOn: Math.round(similar), chances,
+    status: "estimate", hours, atLeast, under, confidence, basedOn: Math.round(similar), chances,
     text: `${head}. Confidence: ${confidence}. An estimate, not a guarantee.`,
     chanceText: `Still there in 2 hours: ${chanceWords(chances[2])}. In 12 hours: ${chanceWords(chances[12])}.`,
+  };
+}
+
+/**
+ * Both answers for one drop, side by side, plus a blank for how long it really lasted
+ * (filled in when the drop ends). This is what we'll compare once real fares arrive.
+ */
+export function windowRecord({ past = [], now = {} }) {
+  const dc = dropClock({ past, now });
+  const simple = estimateWindow(past.filter((d) => d.ended).map((d) => d.hours));
+  return {
+    dropClock: { hours: dc.hours, atLeast: dc.atLeast, under: dc.under, confidence: dc.confidence, chances: dc.chances },
+    simple: { hours: simple.hours, confidence: simple.confidence },
+    actualHours: null,
   };
 }

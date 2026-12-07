@@ -241,7 +241,7 @@
         <li><h3>Check the fares</h3><p>Several times a day, for each route and cabin people watch, from licensed airline fare data. Never copied from airline or search sites.</p></li>
         <li><h3>Learn the usual price</h3><p>The usual price is the middle of every check in the last 14 days. We only start judging once we have at least 20 checks over 7 days.</p></li>
         <li><h3>Call a real drop</h3><p>Today's price must be at least 15% below the usual price, and a set dollar amount for your cabin. Smaller moves are noise.</p></li>
-        <li><h3>Estimate the window</h3><p>From how long past drops on the route lasted, with a confidence level that grows with each one we see. With fewer than 5, we say "not enough history yet". Always an estimate, not a guarantee.</p></li>
+        <li><h3>Estimate the window</h3><p>We look at how long similar past drops on the route lasted, and end the window where at least 8 in 10 similar past drops were still there. A confidence level grows with each one we see. With fewer than 5, we say "not enough history yet". Always an estimate, not a guarantee.</p></li>
       </ol>
     </div>
   </section>
@@ -281,7 +281,7 @@
       <div class="head"><h2 id="faq-title">Questions</h2></div>
       <details><summary>Where do the fares come from?</summary><p>From a licensed airline-data provider whose terms allow this use. We never copy prices from airline websites or search sites.</p></details>
       <details><summary>Do you sell tickets?</summary><p>No. Each alert links to the airline's own page, and you book there.</p></details>
-      <details><summary>Is "how long you have" a promise?</summary><p>No. It's an estimate, not a guarantee, based on how long past drops on the same route lasted. Until we've seen enough of them, we show "not enough history yet".</p></details>
+      <details><summary>Is "how long you have" a promise?</summary><p>No. It's an estimate, not a guarantee. We end the window where at least 8 in 10 similar past drops on the same route were still there, so most drops like it lasted longer. Until we've seen enough of them, we show "not enough history yet".</p></details>
       <details><summary>Which cabins can I watch?</summary><p>Economy, premium economy, business and first. Each watch follows one cabin, and we learn the usual price for that cabin separately.</p></details>
       <details><summary>When does it open?</summary><p>We're starting with routes from Denver. Join the waitlist and we'll email you once, when it opens.</p></details>
     </div></div>
@@ -312,7 +312,7 @@
   set("p-now", money(w.price)); set("p-usual", money(w.usual)); set("p-pct", `${pct}% below usual`);
   const [head, ...rest] = w.window.text.split(". ");
   set("p-window", head);
-  set("p-basis", `${rest.join(". ")} Based on how long ${w.window.basedOn} past drops on this route lasted.`);
+  set("p-basis", `${rest.join(". ")} ${w.window.chanceText} Set where at least 8 in 10 similar past drops were still there.`);
 
   // One point per day: the middle of that day's checks.
   const byDay = new Map();

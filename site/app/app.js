@@ -124,7 +124,8 @@ function windowCard(w) {
   return `<section class="card gold" aria-label="Buying window">
     <span class="label">How long you have</span>
     <span class="big">${esc(head)}</span>
-    <p class="muted small">${esc(rest.join(". "))} Based on how long ${w.window.basedOn} past drops on this route lasted.</p>
+    <p class="small">${esc(w.window.chanceText)}</p>
+    <p class="muted small">${esc(rest.join(". "))} We set it where at least 8 in 10 similar past drops on this route were still there (about ${w.window.basedOn} drops, counting any still running).</p>
   </section>`;
 }
 
@@ -189,7 +190,7 @@ function alertScreen(id) {
   }
   const deal = w.status === "drop" || w.status === "target";
   const was = w.usual ? `(was usually ${money(w.usual)})` : w.target ? `(your target ${money(w.target)})` : "";
-  const windowLine = w.window.status === "estimate" ? w.window.text : "How long it lasts: not enough history yet.";
+  const windowLine = w.window.status === "estimate" ? `${w.window.text} ${w.window.chanceText}` : "How long it lasts: not enough history yet.";
   const subject = `${w.from}→${w.to} ${cabinLower(w)} ${money(w.price)} ${was}${w.window.status === "estimate" ? ` · ${w.window.text.split(". ")[0].toLowerCase()} left, ${w.window.confidence} confidence` : ""}`;
   view.innerHTML = `
     <a class="back" href="#/w/${w.id}">← Back to this watch</a>
@@ -355,8 +356,9 @@ function addScreen() {
     limitErr.innerHTML = blocked ? `${blocked} <a href="#/plans">See plans</a>, or remove a watch first. (This is a preview, so nothing is charged.)` : "";
     if (blocked) { limitErr.scrollIntoView({ block: "center" }); return; }
 
-    watches.unshift({ ...w, price: null, target, airlines, history: [], pastDropHours: [], seatsLeft: null, seatsSource: null, lastCheckedMin: 0,
-      status: "not-enough-history", usual: null, window: { status: "not-enough-history", hours: null, confidence: null, basedOn: 0, text: "Not enough history yet" },
+    watches.unshift({ ...w, price: null, target, airlines, history: [], pastDrops: [], pastDropHours: [], nowDrop: {}, seatsLeft: null, seatsSource: null, lastCheckedMin: 0,
+      status: "not-enough-history", usual: null, window: { status: "not-enough-history", hours: null, atLeast: null, under: null, confidence: null, basedOn: 0, chances: null, text: "Not enough history yet", chanceText: "" },
+      simpleWindow: { status: "not-enough-history", hours: null, confidence: null, basedOn: 0, text: "Not enough history yet" },
       source: "sample", paused: false, fresh: true });
     location.hash = `#/new/${w.id}`;
   });

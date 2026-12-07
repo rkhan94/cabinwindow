@@ -1,9 +1,10 @@
 // Drop Clock: how long will this lower price last? Survival analysis over past drops on the
-// route, weighted toward drops that looked like this one. Proposal: not shown to subscribers
-// until the owner approves it.
+// route, weighted toward drops that looked like this one. Approved by the owner on 7 Dec 2026
+// as the window to buy.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropClock, survival, chanceWords } from "../src/lib/dropclock.js";
+import { dropClock, survival, chanceWords, windowRecord, SURE } from "../src/lib/dropclock.js";
+import { estimateWindow } from "../src/lib/window.js";
 
 const ended = (hours, o = {}) => ({ hours, ended: true, depth: 0.2, seatsLeft: 5, daysOut: 60, ...o });
 const running = (hours, o = {}) => ({ ...ended(hours, o), ended: false });
@@ -14,11 +15,34 @@ test("fewer than 5 finished drops: not enough history yet, never a guess", () =>
   assert.equal(r.text, "Not enough history yet");
 });
 
+test("the window is a high-probability one: at least 8 in 10 similar drops lasted that long", () => {
+  // 10 drops ending at 5..14 h. Still there after 5 h: 9 in 10; after 6 h: 8 in 10; after 7 h: 7 in 10.
+  const past = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((h) => ended(h));
+  const r = dropClock({ past, now: { depth: 0.2, seatsLeft: 5, daysOut: 60 } });
+  assert.equal(SURE, 0.8);
+  assert.equal(r.hours, 6);
+  assert.equal(r.text, "About 6 hours. Confidence: low. An estimate, not a guarantee.");
+});
+
 test("drops still running count too, so the window isn't cut short", () => {
-  // Plain median of the finished ones is 6 h. Counting the 3 still-running drops (20 h+) gives 8 h.
-  const past = [2, 4, 6, 8, 10].map((h) => ended(h)).concat([20, 20, 20].map((h) => running(h)));
+  // Same 10 finished drops plus 10 still running at 30 h: 8 in 10 are still there after 8 h, not 6.
+  const past = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((h) => ended(h)).concat(Array.from({ length: 10 }, () => running(30)));
   const r = dropClock({ past, now: { depth: 0.2, seatsLeft: 5, daysOut: 60 } });
   assert.equal(r.hours, 8);
+});
+
+test("if even the first drops to end push the chance under 8 in 10, the window says 'Under'", () => {
+  const past = [3, 3, 9, 12, 15].map((h) => ended(h));
+  const r = dropClock({ past, now: { depth: 0.2, seatsLeft: 5, daysOut: 60 } });
+  assert.equal(r.under, true);
+  assert.match(r.text, /^Under 3 hours\. /);
+});
+
+test("if 8 in 10 were still there at the longest drop we saw, the window says 'More than'", () => {
+  const past = [10, 20, 30, 40, 50].map((h) => ended(h)).concat(Array.from({ length: 20 }, () => running(60)));
+  const r = dropClock({ past, now: { depth: 0.2, seatsLeft: 5, daysOut: 60 } });
+  assert.equal(r.atLeast, true);
+  assert.match(r.text, /^More than 3 days\. /);
 });
 
 test("chances fall over time and stay between 0 and 1", () => {
@@ -82,4 +106,23 @@ test("no window's words ever say 0 in 10 or 10 in 10, and every window has a con
     assert.doesNotMatch(r.chanceText, /\b(0|10) in 10/);
     assert.match(r.text, /Confidence: (low|medium|high)\. An estimate, not a guarantee\./);
   }
+});
+
+test("each drop keeps both answers side by side, ready to check against how long it really lasted", () => {
+  const past = [3, 5, 6, 8, 9, 12, 14, 18, 24, 30].map((h) => ended(h)).concat([running(40)]);
+  const now = { depth: 0.2, seatsLeft: 5, daysOut: 60 };
+  const r = windowRecord({ past, now });
+  const dc = dropClock({ past, now });
+  const simple = estimateWindow([3, 5, 6, 8, 9, 12, 14, 18, 24, 30]);
+  assert.deepEqual(r, {
+    dropClock: { hours: dc.hours, atLeast: dc.atLeast, under: dc.under, confidence: dc.confidence, chances: dc.chances },
+    simple: { hours: simple.hours, confidence: simple.confidence },
+    actualHours: null,
+  });
+});
+
+test("with too little history, both answers say so", () => {
+  const r = windowRecord({ past: [ended(3)], now: {} });
+  assert.deepEqual(r.dropClock, { hours: null, atLeast: null, under: null, confidence: null, chances: null });
+  assert.deepEqual(r.simple, { hours: null, confidence: null });
 });
