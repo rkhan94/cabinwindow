@@ -2,6 +2,7 @@
 // Screens: #/ (your watches), #/add, #/w/<id> (one watch), #/alert/<id> (email preview).
 import { WATCHES, NOW } from "./sample-data.js";
 import { PLANS, PLAN_STATUS, yearlySaving, COSTS, freeDelayHours } from "./plans.js";
+import { CABINS, DEFAULT_CABIN, cabinName, findCabin } from "./cabins.js";
 import { ALLIANCES, allianceMembers, airlineName, searchAirlines, describeAirlines } from "./airlines.js";
 let airportsLoading = null, airports = null; // loaded only when needed, so the app opens fast
 const loadAirports = () => (airportsLoading ??= import("./airports.js").then((m) => (airports = m)));
@@ -18,6 +19,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const city = (w, end) => (end === "from" ? w.fromCity : w.toCity) || w[end];
 const ago = (min) => (min < 1 ? "just now" : min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`);
 const airlinesNote = (w) => (w.airlines && w.airlines.mode !== "any" && w.airlines.codes?.length ? ` · ${esc(describeAirlines(w.airlines))}` : "");
+const cabin = (w) => cabinName(w.cabin ?? DEFAULT_CABIN);
+const cabinLower = (w) => cabin(w).toLowerCase();
 const title = (w) => (w.kind === "flight" ? `${w.flight} · ${w.from} → ${w.to}` : `${w.from} → ${w.to}`);
 
 function toast(text) {
@@ -44,7 +47,7 @@ const plan = () => PLANS.find((p) => p.id === currentPlan) ?? PLANS[0];
 const onFree = () => currentPlan === "free";
 const onPro = () => currentPlan === "pro";
 const seatsText = (w, long) => (w.seatsLeft === null ? "" : onFree() ? "Seats left: on Plus · "
-  : long ? `${w.seatsLeft} business seats left (from the airline's seat map) · ` : `${w.seatsLeft} business seats left · `);
+  : long ? `${w.seatsLeft} ${cabinLower(w)} seats left (from the airline's seat map) · ` : `${w.seatsLeft} ${cabinLower(w)} seats left · `);
 
 // One honest upgrade prompt: what this plan misses, worked out from real numbers.
 function upgradeCard(text, cta = "See plans") {
@@ -75,7 +78,7 @@ function listScreen() {
     ${sorted.map((w, i) => i >= plan().watches ? `
       <a class="card locked" href="#/plans" aria-label="${esc(title(w))}: needs a bigger plan">
         <div class="row"><span class="route">${esc(title(w))}</span><span class="chip target">${currentPlan === "plus" ? "Pro" : "Plus"}</span></div>
-        <div class="meta">${esc(w.when)} · ${esc(w.trip)}</div>
+        <div class="meta">${esc(cabin(w))} · ${esc(w.when)} · ${esc(w.trip)}</div>
         <div class="meta small">Your plan includes ${plan().watches} ${plan().watches === 1 ? "watch" : "watches"}. Upgrade to keep watching this one.</div>
       </a>` : `
       <a class="card${w.status === "drop" && !w.paused ? " gold" : ""}" href="#/w/${w.id}">
@@ -83,7 +86,7 @@ function listScreen() {
         <div class="row">
           <span class="price">${w.price === null ? "No price yet" : money(w.price)}${w.usual ? ` <span class="was">usually ${money(w.usual)}</span>` : ""}</span>
         </div>
-        <div class="meta">${esc(w.when)} · ${esc(w.trip)}${airlinesNote(w)}</div>
+        <div class="meta">${esc(cabin(w))} · ${esc(w.when)} · ${esc(w.trip)}${airlinesNote(w)}</div>
         ${w.status === "drop" && !w.paused ? `<div class="small"><span class="label">How long you have:</span> ${esc(w.window.text)}</div>` : ""}
         <div class="meta small">Checked ${ago(w.lastCheckedMin)} · ${seatsText(w)}Sample data</div>
       </a>`).join("")}
@@ -101,7 +104,7 @@ function chart(w) {
     <line x1="0" x2="${W}" y1="${y(w.usual).toFixed(1)}" y2="${y(w.usual).toFixed(1)}" stroke="#A9B4C6" stroke-dasharray="4 4" opacity=".6"/>` : "";
   const end = w.status === "drop" || w.status === "target" ? "#4ADE80" : "#F2F4F8";
   const days = Math.max(1, Math.round(w.history.length / 3));
-  return `<svg class="chart" viewBox="0 -8 ${W} ${H + 16}" role="img" aria-label="Business fare over the last ${days} days, now ${money(w.price)}${w.usual ? `, usually ${money(w.usual)}` : ""}">
+  return `<svg class="chart" viewBox="0 -8 ${W} ${H + 16}" role="img" aria-label="${esc(cabin(w))} fare over the last ${days} days, now ${money(w.price)}${w.usual ? `, usually ${money(w.usual)}` : ""}">
       ${band}<polyline points="${line}" fill="none" stroke="#A9B4C6" stroke-width="2" stroke-linejoin="round"/>
       <circle cx="${x(pts.length - 1)}" cy="${y(w.price)}" r="5" fill="${end}"/></svg>
     <div class="row meta small"><span>${days} day${days === 1 ? "" : "s"} ago</span><span>${w.usual ? "Dashed line: usual price" : ""}</span><span>Now</span></div>`;
@@ -146,7 +149,7 @@ function watchScreen(id) {
     <a class="back" href="#/">← Your watches</a>
     <div style="display:grid;gap:4px">
       <h1>${esc(title(w))}</h1>
-      <p class="muted">${esc(city(w, "from"))} to ${esc(city(w, "to"))} · ${esc(w.when)} · ${esc(w.trip)}${airlinesNote(w)}</p>
+      <p class="muted">${esc(city(w, "from"))} to ${esc(city(w, "to"))} · ${esc(cabin(w))} · ${esc(w.when)} · ${esc(w.trip)}${airlinesNote(w)}</p>
     </div>
     <section class="card${w.status === "drop" ? " gold" : ""}" aria-label="Price">
       <div class="row"><span class="price">${w.price === null ? "No price yet" : money(w.price)}</span>${chip(w)}</div>
@@ -155,7 +158,7 @@ function watchScreen(id) {
       <p class="meta small">Checked ${ago(w.lastCheckedMin)}, several times a day · ${seatsText(w, true)}Sample data</p>
       <details>
         <summary>How we decide it's a real drop</summary>
-        <p class="muted small">The usual price is the middle price of every check in the last 14 days. We call it a drop when today's price is at least 15% and $150 below that, and only once we've seen at least 20 prices over 7 days. Until then, we only alert you if a price beats your own target.</p>
+        <p class="muted small">The usual price is the middle price of every check in the last 14 days. We call it a drop when today's price is at least 15% and ${money(findCabin(w.cabin).minDrop)} below that (the dollar amount for ${esc(cabinLower(w))}), and only once we've seen at least 20 prices over 7 days. Until then, we only alert you if a price beats your own target.</p>
       </details>
     </section>
     ${windowCard(w)}
@@ -186,7 +189,7 @@ function alertScreen(id) {
   const deal = w.status === "drop" || w.status === "target";
   const was = w.usual ? `(was usually ${money(w.usual)})` : w.target ? `(your target ${money(w.target)})` : "";
   const windowLine = w.window.status === "estimate" ? w.window.text : "How long it lasts: not enough history yet.";
-  const subject = `${w.from}→${w.to} business ${money(w.price)} ${was}${w.window.status === "estimate" ? ` · ${w.window.text.split(". ")[0].toLowerCase()} left, ${w.window.confidence} confidence` : ""}`;
+  const subject = `${w.from}→${w.to} ${cabinLower(w)} ${money(w.price)} ${was}${w.window.status === "estimate" ? ` · ${w.window.text.split(". ")[0].toLowerCase()} left, ${w.window.confidence} confidence` : ""}`;
   view.innerHTML = `
     <a class="back" href="#/w/${w.id}">← Back to this watch</a>
     <h1>The alert email</h1>
@@ -194,9 +197,9 @@ function alertScreen(id) {
     <article class="email" aria-label="Alert email preview">
       <header><span class="small" style="opacity:.75">From Cabin Window · Sample data</span><strong>${esc(subject)}</strong></header>
       <div class="body">
-        <div><div class="eprice">${money(w.price)}</div><div>${esc(title(w))} · business · ${esc(w.when)}</div></div>
+        <div><div class="eprice">${money(w.price)}</div><div>${esc(title(w))} · ${esc(cabinLower(w))} · ${esc(w.when)}</div></div>
         ${w.usual ? `<div>Usually ${money(w.usual)}. That's about ${money(w.usual - w.price)} less than normal for this route.</div>` : ""}
-        ${w.seatsLeft !== null && !onFree() ? `<div>${w.seatsLeft} business seats left at this price, from the airline's seat map.</div>` : ""}
+        ${w.seatsLeft !== null && !onFree() ? `<div>${w.seatsLeft} ${cabinLower(w)} seats left at this price, from the airline's seat map.</div>` : ""}
         <div class="ewindow"><strong>How long you have</strong><br>${esc(windowLine)}</div>
         <div class="ebtn" role="img" aria-label="See this fare button (${NO_LIVE})">See this fare</div>
         <div style="font-size:14px;color:#4A5568">Why you got this: you're watching ${esc(title(w))}, and today's price is well below its usual price.</div>
@@ -217,6 +220,10 @@ function addScreen() {
         <label><input type="radio" name="kind" value="route" checked><span>A route</span></label>
         <label><input type="radio" name="kind" value="flight"><span>One flight${onFree() ? ` <span class="tag-plus">Plus</span>` : ""}</span></label>
       </div>
+
+      <fieldset><legend>Cabin</legend>
+        <div class="pills">${CABINS.map((c) => `<label><input type="radio" name="cabin" value="${c.id}" ${c.id === DEFAULT_CABIN ? "checked" : ""}><span>${c.name}</span></label>`).join("")}</div>
+      </fieldset>
 
       <div id="route-fields" style="display:grid;gap:18px">
         ${picker("from", "From", "DEN", "Denver · Denver International Airport, United States")}
@@ -312,6 +319,7 @@ function addScreen() {
       w = { id: `new-${Date.now()}`, kind: "flight", flight: m ? `${m[1]} ${m[2]}` : "", from: "DEN", to: "…", when: f.date.value, trip: "One way, this flight only",
             tracking: f.track.checked ? { steps: ["Scheduled", "Check-in open", "Boarding", "Departed", "Landed"], current: 0, gate: "TBA", departs: "TBA", arrives: "TBA", delayMin: 0 } : null };
     }
+    w.cabin = f.cabin.value;
     const target = f.alert.value === "target" ? Number(f.target.value) : null;
     if (f.alert.value === "target" && !(target > 0)) errs.target = "Type the most you'd pay, for example 3000.";
     const airlines = { mode: f.airmode.value, codes: [...chosenAirlines] };
@@ -351,8 +359,8 @@ function newScreen(id) {
     <div class="card gold" style="gap:12px">
       <span class="label">You're watching</span>
       <h1>${esc(title(w))}</h1>
-      <p class="muted">${esc(w.when)} · ${esc(w.trip)}${w.target ? ` · alert below ${money(w.target)}` : ""}</p>
-      <p>We'll check business fares several times a day. The first prices arrive within about 6 hours. ${w.target ? "" : "We need about a week of prices to learn the usual price, so real-drop alerts start after that."}</p>
+      <p class="muted">${esc(cabin(w))} · ${esc(w.when)} · ${esc(w.trip)}${w.target ? ` · alert below ${money(w.target)}` : ""}</p>
+      <p>We'll check ${esc(cabinLower(w))} fares several times a day. The first prices arrive within about 6 hours. ${w.target ? "" : "We need about a week of prices to learn the usual price, so real-drop alerts start after that."}</p>
       ${w.tracking ? `<p class="muted small">Live status tracking is on: we'll tell you about delays, gate changes and cancellations.</p>` : ""}
     </div>
     <p class="muted small">${SAMPLE_NOTE} In this prototype, nothing is actually being watched.</p>`;
@@ -452,7 +460,7 @@ function plansScreen(period = "yearly") {
     <a class="back" href="#/">← Your watches</a>
     <div style="display:grid;gap:6px">
       <h1>Plans</h1>
-      <p class="muted">One good business-class deal can save more than $1,000. Plans start free.</p>
+      <p class="muted">Watch any cabin, from economy to first. Plans start free.</p>
     </div>
     <div class="seg" role="radiogroup" aria-label="Billing">
       <label><input type="radio" name="period" value="monthly" ${period === "monthly" ? "checked" : ""}><span>Monthly</span></label>

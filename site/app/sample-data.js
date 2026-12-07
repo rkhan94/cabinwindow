@@ -22,8 +22,22 @@ function history({ base, days, perDay = 3, seed = 1, wobble = 0.04 }) {
 
 export const WATCHES = [
   {
+    id: "den-isb",
+    kind: "route", cabin: "economy",
+    from: "DEN", fromCity: "Denver", to: "ISB", toCity: "Islamabad",
+    when: "Any dates in March", trip: "Round trip",
+    price: 1180, target: null,
+    history: history({ base: 1420, days: 30, seed: 19 }),
+    pastDropHours: [4, 6, 9, 11, 14, 18, 22, 30],
+    seatsLeft: null, seatsSource: null,
+    lastCheckedMin: 22,
+    status: "drop", usual: 1410,
+    window: { status: "estimate", hours: 12.5, confidence: "low", basedOn: 8, text: "About 13 hours. Confidence: low. An estimate, not a guarantee." },
+    source: "sample",
+  },
+  {
     id: "den-lhr",
-    kind: "route",
+    kind: "route", cabin: "business",
     from: "DEN", fromCity: "Denver", to: "LHR", toCity: "London",
     when: "Any dates in March", trip: "Round trip, nonstop",
     airlines: { mode: "only", codes: allianceMembers("oneworld") },
@@ -38,7 +52,7 @@ export const WATCHES = [
   },
   {
     id: "den-nrt",
-    kind: "route",
+    kind: "route", cabin: "business",
     from: "DEN", fromCity: "Denver", to: "NRT", toCity: "Tokyo",
     when: "Any dates, April to June", trip: "Round trip",
     price: 6050, target: null,
@@ -52,7 +66,7 @@ export const WATCHES = [
   },
   {
     id: "lh-481",
-    kind: "flight",
+    kind: "flight", cabin: "business",
     flight: "LH 481", date: "Sun 14 Feb 2027",
     from: "DEN", fromCity: "Denver", to: "MUC", toCity: "Munich",
     when: "Sun 14 Feb 2027, departs 4:40 pm", trip: "One way, this flight only",
@@ -75,7 +89,7 @@ export const WATCHES = [
   },
   {
     id: "den-cdg",
-    kind: "route",
+    kind: "route", cabin: "business",
     from: "DEN", fromCity: "Denver", to: "CDG", toCity: "Paris",
     when: "Any dates in May", trip: "Round trip",
     price: 5120, target: null,

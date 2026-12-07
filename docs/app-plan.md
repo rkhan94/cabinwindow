@@ -48,6 +48,7 @@ The privacy line and a privacy page must be updated to match this list before an
 
 ## The rules (numbers approved by the owner, 7 Dec 2026)
 - **Drop:** the new price is at least 15% below the median of that key's last 14 days, the drop is at least $150, and there are at least 20 observations over 7 or more days. Without enough observations, only a subscriber's own target price can trigger an alert.
+- **Cabins (added 7 Dec 2026):** a watch follows one cabin: economy, premium economy, business or first. The 15% rule is the same for all; the minimum dollar drop depends on the cabin. Business $150 is approved. **Proposed, waiting for the owner's yes:** economy $50, premium economy $100, first $250 (in `site/app/cabins.js`). Price history and the buying window are kept per cabin, never mixed.
 - **No repeat alerts:** a second alert for the same drop only if the price falls another 5% or more. A drop ends when the price returns above 95% of the usual price.
 - **Buying window:** the median length of past drop events on the same route. Confidence is based on how many past drops there are: under 5 shows "not enough history yet"; 5–14 is low; 15–29 is medium; 30+ is high. Always shown with "an estimate, not a guarantee". For flight watches it falls back to route history and says so.
 - **Seats left:** shown only when the airline's seat map supplies it, as "N business seats left (from the airline's seat map)". Otherwise it isn't shown at all, never guessed.

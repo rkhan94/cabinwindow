@@ -22,7 +22,7 @@ test("every sample watch is marked as sample", () => {
 
 test("each watch's drop status is what the real drop rule says", () => {
   for (const w of WATCHES) {
-    const r = assessPrice({ price: w.price, history: w.history, now: NOW, target: w.target });
+    const r = assessPrice({ price: w.price, history: w.history, now: NOW, target: w.target, cabin: w.cabin });
     assert.equal(w.status, r.status, w.id);
     assert.equal(w.usual, r.usual, w.id);
   }

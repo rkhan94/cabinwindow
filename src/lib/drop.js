@@ -1,5 +1,5 @@
-// The drop rule: is a new business-class price a real drop, compared with the
-// usual price for that route or flight. Changing a number needs the owner's yes
+// The drop rule: is a new price a real drop, compared with the usual price for that
+// route or flight in the same cabin. Changing a number needs the owner's yes
 // (docs/app-plan.md, "The rules"). Approved by the owner on 7 Dec 2026.
 
 export const RULES = {
@@ -7,10 +7,13 @@ export const RULES = {
   minObservations: 20,   // need at least this many prices...
   minDays: 7,            // ...seen on at least this many different days
   minDropShare: 0.15,    // at least 15% below usual
-  minDropAmount: 150,    // and at least $150 below usual
+  // and at least a set dollar amount below usual, which depends on the cabin
+  // (business $150, approved; the others are in site/app/cabins.js)
   realertShare: 0.05,    // alert again only after a further 5% fall
   endShare: 0.95,        // a drop ends when the price is back above 95% of usual
 };
+
+import { findCabin } from "../../site/app/cabins.js";
 
 const DAY = 24 * 3600e3;
 
@@ -27,11 +30,12 @@ export function median(values) {
 }
 
 /**
- * @param {{price:number, history:{price:number, seenAt:string}[], now?:number, target?:number}} input
+ * @param {{price:number, history:{price:number, seenAt:string}[], now?:number, target?:number, cabin?:string}} input
  * @returns {{status:"drop"|"target"|"normal"|"not-enough-history", usual:number|null}}
  */
-export function assessPrice({ price, history = [], now = Date.now(), target }) {
+export function assessPrice({ price, history = [], now = Date.now(), target, cabin }) {
   checkPrice(price);
+  const minDropAmount = findCabin(cabin).minDrop;
 
   const recent = history.filter((o) => {
     const t = Date.parse(o.seenAt);
@@ -42,7 +46,7 @@ export function assessPrice({ price, history = [], now = Date.now(), target }) {
   const enough = recent.length >= RULES.minObservations && days.size >= RULES.minDays;
   const usual = enough ? median(recent.map((o) => o.price)) : null;
 
-  if (enough && usual - price >= RULES.minDropAmount && price <= usual * (1 - RULES.minDropShare)) {
+  if (enough && usual - price >= minDropAmount && price <= usual * (1 - RULES.minDropShare)) {
     return { status: "drop", usual };
   }
   if (typeof target === "number" && Number.isFinite(target) && price <= target) {
