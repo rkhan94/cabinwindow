@@ -5,7 +5,7 @@ import { median } from "./drop.js";
 
 export const WINDOW_RULES = { low: 5, medium: 15, high: 30 }; // past drops needed per confidence level
 
-function describe(hours) {
+export function describe(hours) {
   if (hours < 1) return "Under an hour";
   if (hours < 48) {
     const h = Math.round(hours);
