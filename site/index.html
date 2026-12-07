@@ -66,7 +66,7 @@
       <button type="submit">Join the waitlist</button>
       <div id="status" role="status" aria-live="polite"></div>
     </form>
-    <small>We use your email only to tell you when Cabin Window opens. [PRIVACY LINE: update to match what is stored]</small>
+    <small>We store only your email, your home airport and the time you joined, use them only to tell you when Cabin Window opens, and never share or sell them.</small>
   </section>
 
   <ul>
@@ -76,18 +76,24 @@
   </ul>
 </main>
 <script>
-  // Task 1 in docs/first-tasks.md: /api/waitlist does not exist yet.
-  // Until it does, the form says so plainly and saves nothing.
-  const form = document.getElementById("waitlist"), status = document.getElementById("status");
+  // Sends the form to /api/waitlist and shows the server's reply in plain words.
+  const form = document.getElementById("waitlist"), status = document.getElementById("status"), button = form.querySelector("button");
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = form.email.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = "Enter a valid email address."; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = "Enter a valid email address."; form.email.focus(); return; }
     status.textContent = "Saving…";
+    button.disabled = true;
     try {
       const r = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, airport: form.airport.value.trim() }) });
-      status.textContent = r.ok ? "You're on the list." : "The waitlist isn't open yet. Try again soon.";
-    } catch { status.textContent = "The waitlist isn't open yet. Try again soon."; }
+      const data = await r.json().catch(() => ({}));
+      status.textContent = data.message || (r.ok ? "You're on the list." : "Something went wrong. Please try again.");
+      if (r.ok) form.reset();
+    } catch {
+      status.textContent = "Couldn't reach the server. Check your connection and try again.";
+    } finally {
+      button.disabled = false;
+    }
   });
 </script>
 </body>
