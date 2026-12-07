@@ -33,6 +33,14 @@
   ul { margin:0; padding-left:20px; color:var(--muted); display:grid; gap:6px; }
   small { color:var(--muted); font-size:14px; }
   #status { min-height:1.5em; color:var(--ink); }
+  fieldset.plan { border:0; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  fieldset.plan legend { font-size:15px; margin-bottom:8px; padding:0; }
+  fieldset.plan legend .muted { color:var(--muted); font-size:14px; font-weight:400; }
+  fieldset.plan label { display:block; position:relative; }
+  fieldset.plan input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+  fieldset.plan label span { display:flex; align-items:center; justify-content:center; min-height:48px; border:1px solid var(--line); border-radius:12px; font-size:15px; color:var(--muted); text-align:center; padding:0 8px; }
+  fieldset.plan input:checked + span { border-color:var(--gold); color:var(--ink); background:rgba(232,179,75,.12); }
+  fieldset.plan input:focus-visible + span { outline:3px solid var(--gold); outline-offset:2px; }
   h2 { font-family:"Space Grotesk", sans-serif; font-size:24px; margin:0 0 12px; }
   section { scroll-margin-top:16px; }
   .preview { color:var(--gold); font-weight:600; text-decoration:none; min-height:44px; display:inline-flex; align-items:center; }
@@ -67,7 +75,7 @@
     <small>Confidence: medium. Based on how long similar drops on this route lasted. An estimate, not a guarantee.</small>
   </section>
 
-  <section class="card" id="waitlist">
+  <section class="card" id="join">
     <strong>Coming soon. Join the waitlist.</strong>
     <form id="waitlist" action="/api/waitlist" method="post" novalidate>
       <label>Email
@@ -76,10 +84,17 @@
       <label>Home airport
         <input type="text" name="airport" placeholder="DEN" maxlength="40">
       </label>
+      <fieldset class="plan">
+        <legend>Which plan would you pick? <span class="muted">(optional, nothing to pay)</span></legend>
+        <label><input type="radio" name="plan" value="free"><span>Free</span></label>
+        <label><input type="radio" name="plan" value="plus"><span>Plus · $6/mo</span></label>
+        <label><input type="radio" name="plan" value="pro"><span>Pro · $12/mo</span></label>
+        <label><input type="radio" name="plan" value="unsure"><span>Not sure yet</span></label>
+      </fieldset>
       <button type="submit">Join the waitlist</button>
       <div id="status" role="status" aria-live="polite"></div>
     </form>
-    <small>We store only your email, your home airport and the time you joined, use them only to tell you when Cabin Window opens, and never share or sell them.</small>
+    <small>We store only your email, your home airport, the plan you'd pick and the time you joined, use them only to tell you when Cabin Window opens, and never share or sell them.</small>
   </section>
 
   <a class="preview" href="/app/">Preview the app (sample data) →</a>
@@ -121,7 +136,7 @@
     <details><summary>When does it open?</summary><p>We're starting with routes from Denver. Join the waitlist and we'll email you once, when it opens.</p></details>
   </section>
 
-  <a class="button" href="#waitlist">Join the waitlist</a>
+  <a class="button" href="#join">Join the waitlist</a>
 </main>
 <script>
   // Sends the form to /api/waitlist and shows the server's reply in plain words.
@@ -133,7 +148,7 @@
     status.textContent = "Saving…";
     button.disabled = true;
     try {
-      const r = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, airport: form.airport.value.trim() }) });
+      const r = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, airport: form.airport.value.trim(), plan: form.plan.value }) });
       const data = await r.json().catch(() => ({}));
       status.textContent = data.message || (r.ok ? "You're on the list." : "Something went wrong. Please try again.");
       if (r.ok) form.reset();

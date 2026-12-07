@@ -24,7 +24,24 @@ test("a good email and airport are saved, and the reply says you're on the list"
 test("only email, airport and time are stored; extra fields are ignored", async () => {
   await send({ email: "a@b.co", airport: "LHR", name: "Pat", phone: "555" });
   const saved = await rows(env.DB);
-  assert.deepEqual(Object.keys(saved[0]).sort(), ["airport", "created_at", "email", "id"]);
+  assert.deepEqual(Object.keys(saved[0]).sort(), ["airport", "created_at", "email", "id", "plan"]);
+});
+
+test("the plan they'd pick is saved, in any capitals", async () => {
+  assert.equal((await send({ email: "p@b.co", plan: "Plus" })).status, 201);
+  assert.equal((await rows(env.DB))[0].plan, "plus");
+});
+
+test("the plan question is optional; 'not sure' and blank are both fine", async () => {
+  assert.equal((await send({ email: "a@b.co" })).status, 201);
+  assert.equal((await send({ email: "c@d.co", plan: "unsure" })).status, 201);
+  assert.deepEqual((await rows(env.DB)).map((r) => r.plan), ["", "unsure"]);
+});
+
+test("an unknown plan is rejected and nothing is saved", async () => {
+  const res = await send({ email: "a@b.co", plan: "platinum" });
+  assert.equal(res.status, 400);
+  assert.equal((await rows(env.DB)).length, 0);
 });
 
 test("home airport is optional", async () => {

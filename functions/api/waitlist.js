@@ -1,10 +1,11 @@
 // POST /api/waitlist
-// Saves exactly three things: email, home airport, and the time they joined.
+// Saves exactly four things: email, home airport, the plan they'd pick (optional), and the time they joined.
 // Sends nothing to anyone.
 
 const EMAIL = /^[^\s@<>()",;:\\[\]]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
 const MAX_EMAIL = 254;
 const MAX_AIRPORT = 40;
+const PLANS = new Set(["", "free", "plus", "pro", "unsure"]);
 
 function reply(status, message) {
   return new Response(JSON.stringify({ message }), {
@@ -40,9 +41,12 @@ export async function onRequestPost({ request, env }) {
     return reply(400, `Keep the home airport under ${MAX_AIRPORT} characters, for example DEN.`);
   }
 
+  const plan = typeof body.plan === "string" ? body.plan.trim().toLowerCase() : "";
+  if (!PLANS.has(plan)) return reply(400, "Pick one of the plans, or leave it blank.");
+
   const result = await env.DB
-    .prepare("INSERT INTO waitlist (email, airport, created_at) VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING")
-    .bind(email, airport, new Date().toISOString())
+    .prepare("INSERT INTO waitlist (email, airport, plan, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING")
+    .bind(email, airport, plan, new Date().toISOString())
     .run();
 
   if (result.meta.changes === 0) return reply(409, "That email is already on the list.");

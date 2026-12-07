@@ -11,6 +11,8 @@ beforeEach(async () => {
   await db.exec("DELETE FROM waitlist");
   await db.prepare("INSERT INTO waitlist (email, airport, created_at) VALUES (?, ?, ?)")
     .bind("pat@example.com", "<b>DEN</b>", "2026-12-07T12:00:00.000Z").run();
+  await db.prepare("INSERT INTO waitlist (email, airport, created_at, plan) VALUES (?, ?, ?, ?)")
+    .bind("sam@example.com", "LHR", "2026-12-07T13:00:00.000Z", "plus").run();
 });
 
 const basic = (pw) => "Basic " + btoa("owner:" + pw);
@@ -43,7 +45,14 @@ test("with the right secret, the list shows each email, airport and join time", 
   const html = await res.text();
   assert.match(html, /pat@example\.com/);
   assert.match(html, /2026-12-07/);
-  assert.match(html, /1 (person|people)/);
+  assert.match(html, /2 people/);
+});
+
+test("the list shows which plan each person would pick, and a count per plan", async () => {
+  const html = await (await open(basic(SECRET))).text();
+  assert.match(html, /Plus: 1/);
+  assert.match(html, /No answer: 1/);
+  assert.match(html, /sam@example\.com[\s\S]*Plus/);
 });
 
 test("the list page is never cached or indexed by search engines", async () => {

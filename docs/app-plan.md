@@ -95,7 +95,7 @@ Competitors (Going, Thrifty Traveler, Premium-Flights, FareDrop) send a deal and
 | Later | Text and phone alerts, phone apps, booking. Each has its own yes. | Yes |
 
 ## Decisions still open (not assumed)
-Fare provider and its terms; flight-status provider; whether Workers Paid is needed; email provider for subscribers; subscription price; booking.
+Fare provider and its terms; flight-status provider; whether Workers Paid is needed; email provider for subscribers; booking. (Prices decided 7 Dec 2026: Free; Plus $6/mo or $48/yr; Pro $12/mo or $96/yr. Not on sale until a company and payments exist.)
 
 ## Verification for every stage
 - `npm test` with tests written to fail first. The sample provider and local D1 (via the existing `freshDb()` in `test/helpers.js`) cover the drop rule, no repeat alerts, buying-window confidence bands, budget cap, "Sample data" labels, shared searches, and the private pages.

@@ -369,7 +369,7 @@ function plansScreen(period = "yearly") {
         ${period === "yearly" && p.monthly ? `<p class="small" style="color:var(--green)">Save $${yearlySaving(p)} a year compared with monthly</p>` : ""}
         <p class="muted">${esc(p.pitch)}</p>
         <ul class="ticks">${p.features.map((f) => `<li>${tick}<span>${esc(f)}</span></li>`).join("")}</ul>
-        <a class="btn ${p.recommended ? "primary" : "ghost"}" href="/#waitlist">Join the waitlist${p.monthly ? ` for ${p.name}` : ""}</a>
+        <a class="btn ${p.recommended ? "primary" : "ghost"}" href="/#join">Join the waitlist${p.monthly ? ` for ${p.name}` : ""}</a>
       </section>`;
     }).join("")}
     <p class="muted small">${esc(PLAN_STATUS)}</p>

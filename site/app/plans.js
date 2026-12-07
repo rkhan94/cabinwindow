@@ -1,4 +1,4 @@
-// Subscription plans: PROPOSED prices, awaiting the owner's decision. Nothing is on sale.
+// Subscription plans. Prices approved by the owner on 7 Dec 2026; not on sale until there is a company and payments.
 // test/plans.test.js checks every paid plan's price covers its expected Duffel cost.
 
 export const PLAN_STATUS = "Proposed prices, not on sale yet. Join the waitlist to hear when plans open.";

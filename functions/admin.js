@@ -52,15 +52,17 @@ export async function onRequestGet({ request, env }) {
   if (given === null || !(await sameSecret(given, secret))) return denied();
 
   const { results } = await env.DB
-    .prepare("SELECT email, airport, created_at FROM waitlist ORDER BY created_at DESC")
+    .prepare("SELECT email, airport, plan, created_at FROM waitlist ORDER BY created_at DESC")
     .all();
 
   const count = `${results.length} ${results.length === 1 ? "person" : "people"}`;
+  const PLAN_NAMES = { free: "Free", plus: "Plus", pro: "Pro", unsure: "Not sure", "": "No answer" };
+  const tally = Object.keys(PLAN_NAMES).map((k) => `${PLAN_NAMES[k]}: ${results.filter((r) => (r.plan || "") === k).length}`).join(" · ");
   const items = results.length
     ? results.map((r) => `
       <li class="card">
         <span class="email">${escape(r.email)}</span>
-        <span class="meta">${r.airport ? escape(r.airport) : "No airport given"} · joined ${escape(r.created_at.slice(0, 16).replace("T", " "))} UTC</span>
+        <span class="meta">${r.airport ? escape(r.airport) : "No airport given"} · ${escape(PLAN_NAMES[r.plan || ""] ?? r.plan)} · joined ${escape(r.created_at.slice(0, 16).replace("T", " "))} UTC</span>
       </li>`).join("")
     : `<li class="card"><span class="meta">Nobody has joined yet.</span></li>`;
 
@@ -81,12 +83,14 @@ export async function onRequestGet({ request, env }) {
   .card { background:#18202F; border:1px solid #263146; border-radius:14px; padding:14px 16px; display:grid; gap:2px; }
   .email { font-weight:600; overflow-wrap:anywhere; }
   .meta { color:#A9B4C6; font-size:14px; }
+  .tally { color:#E8B34B; font-weight:600; font-size:15px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Waitlist</h1>
   <p>${count} joined. Newest first. Private page.</p>
+  <p class="tally">Plan they'd pick: ${tally}</p>
   <ul>${items}
   </ul>
 </main>
