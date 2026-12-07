@@ -33,7 +33,7 @@ About $125/month: Duffel ~$22.50 + FlightAware $100 minimum. Nothing is signed u
 
 ---
 
-## Email A: to Duffel (owner sends)
+## Email A: to Duffel (sent 7 Dec 2026 to help@duffel.com; if no reply by 14 Dec, resend via duffel.com/contact-us)
 Subject: Can we use Duffel to monitor business-class fares?
 
 Hello,
