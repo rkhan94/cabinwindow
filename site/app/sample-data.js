@@ -85,15 +85,3 @@ export const WATCHES = [
     source: "sample",
   },
 ];
-
-// Airports for the "add a watch" search box. Codes and cities only, no fares.
-export const AIRPORTS = [
-  ["DEN", "Denver"], ["LHR", "London Heathrow"], ["LGW", "London Gatwick"], ["CDG", "Paris"],
-  ["FRA", "Frankfurt"], ["MUC", "Munich"], ["AMS", "Amsterdam"], ["DUB", "Dublin"],
-  ["NRT", "Tokyo Narita"], ["HND", "Tokyo Haneda"], ["ICN", "Seoul"], ["SIN", "Singapore"],
-  ["HKG", "Hong Kong"], ["SYD", "Sydney"], ["DXB", "Dubai"], ["DOH", "Doha"],
-  ["JFK", "New York JFK"], ["EWR", "Newark"], ["SFO", "San Francisco"], ["LAX", "Los Angeles"],
-  ["ORD", "Chicago"], ["SEA", "Seattle"], ["BOS", "Boston"], ["IAD", "Washington Dulles"],
-  ["MEX", "Mexico City"], ["GRU", "São Paulo"], ["FCO", "Rome"], ["MAD", "Madrid"],
-  ["BCN", "Barcelona"], ["ZRH", "Zurich"], ["IST", "Istanbul"], ["YVR", "Vancouver"],
-];

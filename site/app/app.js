@@ -1,6 +1,7 @@
 // Cabin Window app prototype. Runs entirely on SAMPLE DATA from ./sample-data.js.
 // Screens: #/ (your watches), #/add, #/w/<id> (one watch), #/alert/<id> (email preview).
-import { WATCHES, AIRPORTS } from "./sample-data.js";
+import { WATCHES } from "./sample-data.js";
+import { AIRPORTS, findAirport, airportCity } from "./airports.js";
 
 const view = document.getElementById("view");
 const actions = document.getElementById("actions");
@@ -11,7 +12,7 @@ const NO_LIVE = "No live fare on sample data";
 
 const money = (n) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const city = (code) => AIRPORTS.find(([c]) => c === code)?.[1] ?? code;
+const city = (code) => airportCity(code);
 const ago = (min) => (min < 1 ? "just now" : min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`);
 const title = (w) => (w.kind === "flight" ? `${w.flight} · ${w.from} → ${w.to}` : `${w.from} → ${w.to}`);
 
@@ -175,7 +176,7 @@ function alertScreen(id) {
 
 // ---------- Add a watch ----------
 function addScreen() {
-  const opts = AIRPORTS.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join("");
+  const opts = AIRPORTS.map(([c, town, name, country]) => `<option value="${c}">${esc(town || name)} · ${esc(name)}, ${esc(country)}</option>`).join("");
   view.innerHTML = `
     <a class="back" href="#/">← Your watches</a>
     <h1>Add a watch</h1>
@@ -238,12 +239,12 @@ function addScreen() {
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     const errs = {};
-    const code = (v) => { const s = v.trim().toUpperCase(); return AIRPORTS.find(([c, n]) => c === s || n.toUpperCase() === s)?.[0]; };
+    const code = (v) => findAirport(v)?.code;
     let w;
     if (f.kind.value === "route") {
       const from = code(f.from.value), to = code(f.to.value);
-      if (!from) errs.from = "Pick an airport from the list, for example DEN.";
-      if (!to) errs.to = "Where to? Pick an airport, for example LHR.";
+      if (!from) errs.from = "We couldn't find that airport. Type a city or code, for example Denver or DEN.";
+      if (!to) errs.to = f.to.value.trim() ? "We couldn't find that airport. Type a city or code, for example Islamabad or ISB." : "Where to? Type a city or airport code.";
       if (from && to && from === to) errs.to = "Pick a different airport from where you start.";
       const when = f.when.value === "month" && f.month.value ? `Any dates in ${new Date(f.month.value + "-01T12:00:00").toLocaleString("en-US", { month: "long", year: "numeric" })}`
         : f.when.value === "exact" && f.out.value ? `${f.out.value}${f.back.value ? ` to ${f.back.value}` : ""}` : "Any dates, next 3 months";
