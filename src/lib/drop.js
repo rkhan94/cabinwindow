@@ -1,6 +1,6 @@
 // The drop rule: is a new business-class price a real drop, compared with the
-// usual price for that route or flight? Numbers are a DRAFT awaiting the owner's yes
-// (docs/app-plan.md, "The rules").
+// usual price for that route or flight. Changing a number needs the owner's yes
+// (docs/app-plan.md, "The rules"). Approved by the owner on 7 Dec 2026.
 
 export const RULES = {
   lookbackDays: 14,      // "usual price" = median of the last 14 days

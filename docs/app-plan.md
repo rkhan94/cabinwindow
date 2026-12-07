@@ -46,7 +46,7 @@ Stays on the Cloudflare free stack already chosen; each paid piece is flagged.
 
 The privacy line and a privacy page must be updated to match this list before any subscriber signs up (rule 3 and the waitlist promise).
 
-## The rules (draft, owner approves the numbers)
+## The rules (numbers approved by the owner, 7 Dec 2026)
 - **Drop:** the new price is at least 15% below the median of that key's last 14 days, the drop is at least $150, and there are at least 20 observations over 7 or more days. Without enough observations, only a subscriber's own target price can trigger an alert.
 - **No repeat alerts:** a second alert for the same drop only if the price falls another 5% or more. A drop ends when the price returns above 95% of the usual price.
 - **Buying window:** the median length of past drop events on the same route. Confidence is based on how many past drops there are: under 5 shows "not enough history yet"; 5–14 is low; 15–29 is medium; 30+ is high. Always shown with "an estimate, not a guarantee". For flight watches it falls back to route history and says so.
@@ -95,7 +95,7 @@ Competitors (Going, Thrifty Traveler, Premium-Flights, FareDrop) send a deal and
 | Later | Text and phone alerts, phone apps, booking. Each has its own yes. | Yes |
 
 ## Decisions still open (not assumed)
-Fare provider and its terms; flight-status provider; whether Workers Paid is needed; email provider for subscribers; subscription price; booking. The drop-rule numbers above are a draft.
+Fare provider and its terms; flight-status provider; whether Workers Paid is needed; email provider for subscribers; subscription price; booking.
 
 ## Verification for every stage
 - `npm test` with tests written to fail first. The sample provider and local D1 (via the existing `freshDb()` in `test/helpers.js`) cover the drop rule, no repeat alerts, buying-window confidence bands, budget cap, "Sample data" labels, shared searches, and the private pages.
