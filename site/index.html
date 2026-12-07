@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabin Window: business-class fare alerts with a buying window</title>
+<meta name="description" content="Alerts when business-class fares drop on your routes, with an honest estimate of how long the price will last.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+  :root { --ground:#0E1420; --card:#18202F; --line:#263146; --ink:#F2F4F8; --muted:#A9B4C6; --gold:#E8B34B; --on-gold:#1A1204; --green:#4ADE80; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:17px/1.55 Inter, system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; display:grid; gap:28px; }
+  .brand { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:20px; }
+  h1 { font-family:"Space Grotesk", sans-serif; font-size: clamp(34px, 7vw, 52px); line-height:1.05; margin:0; text-wrap:balance; }
+  p { margin:0; color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; display:grid; gap:10px; }
+  .card.window { border-color:var(--gold); }
+  .row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .route { font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:22px; color:var(--ink); }
+  .drop { color:var(--green); font-weight:600; }
+  .price { font-size:28px; font-weight:600; color:var(--ink); }
+  .was { text-decoration:line-through; font-size:15px; }
+  .tag { font-size:13px; border:1px solid var(--line); border-radius:999px; padding:3px 10px; justify-self:start; }
+  .gold { color:var(--gold); font-weight:600; font-size:14px; }
+  .big { font-family:"Space Grotesk", sans-serif; font-size:26px; font-weight:700; color:var(--ink); }
+  form { display:grid; gap:12px; }
+  label { font-size:15px; color:var(--ink); display:grid; gap:6px; }
+  input { font:inherit; min-height:52px; border-radius:12px; border:1px solid var(--line); background:var(--ground); color:var(--ink); padding:0 14px; }
+  button { font:inherit; font-weight:600; min-height:54px; border:0; border-radius:14px; background:var(--gold); color:var(--on-gold); cursor:pointer; }
+  input:focus-visible, button:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  ul { margin:0; padding-left:20px; color:var(--muted); display:grid; gap:6px; }
+  small { color:var(--muted); font-size:14px; }
+  #status { min-height:1.5em; color:var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Cabin Window</div>
+
+  <h1>Business class, when the price drops.</h1>
+  <p>Cabin Window watches business-class fares on the routes you fly. When one drops, you hear about it at once, with an honest estimate of how long you have to buy.</p>
+
+  <section class="card" aria-label="Example alert">
+    <span class="tag">Example alert, sample data</span>
+    <div class="row"><span class="route">DEN to LHR</span><span class="drop">Down 46%</span></div>
+    <div class="row"><span class="price">$2,640 <span class="was">$4,870</span></span><span>Round trip, nonstop</span></div>
+  </section>
+
+  <section class="card window" aria-label="Example buying window">
+    <span class="gold">How long you have</span>
+    <span class="big">About 9 hours</span>
+    <small>Confidence: medium. Based on how long similar drops on this route lasted. An estimate, not a guarantee.</small>
+  </section>
+
+  <section class="card">
+    <strong>Coming soon. Join the waitlist.</strong>
+    <form id="waitlist" action="/api/waitlist" method="post" novalidate>
+      <label>Email
+        <input type="email" name="email" autocomplete="email" placeholder="name@company.com" required>
+      </label>
+      <label>Home airport
+        <input type="text" name="airport" placeholder="DEN" maxlength="40">
+      </label>
+      <button type="submit">Join the waitlist</button>
+      <div id="status" role="status" aria-live="polite"></div>
+    </form>
+    <small>We use your email only to tell you when Cabin Window opens. [PRIVACY LINE: update to match what is stored]</small>
+  </section>
+
+  <ul>
+    <li>Business class only, on the routes you choose.</li>
+    <li>Alerts by email first; text and phone alerts later.</li>
+    <li>No made-up urgency: if we can't estimate the window, we say so.</li>
+  </ul>
+</main>
+<script>
+  // Task 1 in docs/first-tasks.md: /api/waitlist does not exist yet.
+  // Until it does, the form says so plainly and saves nothing.
+  const form = document.getElementById("waitlist"), status = document.getElementById("status");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = form.email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = "Enter a valid email address."; return; }
+    status.textContent = "Saving…";
+    try {
+      const r = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, airport: form.airport.value.trim() }) });
+      status.textContent = r.ok ? "You're on the list." : "The waitlist isn't open yet. Try again soon.";
+    } catch { status.textContent = "The waitlist isn't open yet. Try again soon."; }
+  });
+</script>
+</body>
+</html>
