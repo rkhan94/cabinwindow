@@ -3,8 +3,8 @@
 // economy, not a separate cabin, so it is not listed here.
 //
 // minDrop: the smallest dollar fall that counts as a real drop in that cabin (the 15%
-// rule applies too). Business $150 was approved by the owner on 7 Dec 2026. The other
-// three are PROPOSED (7 Dec 2026) and wait for the owner's yes before going live.
+// rule applies too). All four were approved by the owner on 7 Dec 2026: economy $50,
+// premium economy $100, business $150, first $250.
 
 export const CABINS = [
   { id: "economy", name: "Economy", minDrop: 50 },

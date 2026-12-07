@@ -55,3 +55,12 @@ test("the app never hard-codes 'business' where it should say the watch's cabin"
 test("the website says every cabin is covered", () => {
   for (const word of [/economy/i, /premium economy/i, /business/i, /first/i]) assert.match(landing, word);
 });
+
+test("all four cabin minimums are marked approved by the owner (7 Dec 2026), none still proposed", () => {
+  const src = readFileSync(new URL("../site/app/cabins.js", import.meta.url), "utf8");
+  const plan = readFileSync(new URL("../docs/app-plan.md", import.meta.url), "utf8");
+  assert.match(src, /approved by the owner on 7 Dec 2026/);
+  assert.doesNotMatch(src, /PROPOSED/);
+  assert.doesNotMatch(plan, /Proposed, waiting for the owner's yes:\*\* economy/);
+  assert.deepEqual(CABINS.map((c) => c.minDrop), [50, 100, 150, 250]);
+});
