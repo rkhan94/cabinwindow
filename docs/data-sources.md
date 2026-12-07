@@ -1,5 +1,7 @@
 # Data sources: stage 1 findings (7 Dec 2026)
 
+Note: Cabin Window is an idea, not yet a company. The emails say so.
+
 Desk research from official pricing, terms and docs pages. Nothing signed up for, nothing paid. "Confirmed" means quoted from the provider's own page; "unclear" means ask them in writing.
 
 ## Fares: Duffel (only self-serve option found)
@@ -36,30 +38,30 @@ Subject: Can we use Duffel to monitor business-class fares?
 
 Hello,
 
-We are building a small subscription service that watches business-class fares on chosen routes and on specific flights, then alerts subscribers when a price drops. We store the prices we see and show them to our subscribers. We do not plan to take many bookings at first, and if we offer booking later it would be a small share of searches.
+I'm planning a small subscription service that would watch business-class fares on chosen routes and on specific flights, and alert subscribers when a price drops. It would store the prices it sees and show them to subscribers. It's at the idea stage: no company or customers yet. Before building on Duffel, I want to check it fits your terms. I don't expect many bookings at first; if I add booking later, it would be a small share of searches.
 
-1. Is monitoring fares with few or no bookings allowed under your terms and acceptable use policy? Clause 2.5(d) of your services agreement mentions metasearch, so we want to be sure we are on the right side of it.
-2. May we store prices and show them to our paying subscribers?
+1. Is monitoring fares with few or no bookings allowed under your terms and acceptable use policy? Clause 2.5(d) of your services agreement mentions metasearch, so I want to be sure this would be on the right side of it.
+2. Could I store prices and show them to paying subscribers?
 3. What would it cost at about 6,000 searches a month, and at about 1 million a month? Are there caps or special terms at either level?
-4. Can we search a specific carrier and flight number, or only a route and date?
+4. Can I search a specific carrier and flight number, or only a route and date?
 5. Can seat maps tell us how many business seats are left on a flight? Are seat map calls billed?
 
 Thank you,
 [Your name]
-Cabin Window
+Cabin Window (in planning)
 
 ## Email B: to FlightAware (owner sends)
 Subject: Commercial use and price for flight status in a subscriber app
 
 Hello,
 
-We run a small subscription service for business-class travellers. We would like to show live flight status (delays, gate, cancellation) to paying subscribers for the flights they are on. We expect roughly 50 to 500 status lookups a day at first, and more later.
+I'm planning a small subscription service for business-class travellers that would show live flight status (delays, gate, cancellation) to paying subscribers for the flights they are on. It's at the idea stage: no company or customers yet. If it launches, I'd expect roughly 50 to 500 status lookups a day at first, and more later.
 
-1. Does AeroAPI Standard allow us to show status data to paying subscribers in our app and to send them alerts by email, text or phone?
+1. Would AeroAPI Standard allow me to show status data to paying subscribers in an app and to send them alerts by email, text or phone?
 2. Are there any limits on storing or showing the data?
-3. What would we pay at our volume, including push alerts, beyond the $100 monthly minimum?
-4. What would change if we grew to many thousands of lookups a day?
+3. What would I pay at that volume, including push alerts, beyond the $100 monthly minimum?
+4. What would change if it grew to many thousands of lookups a day?
 
 Thank you,
 [Your name]
-Cabin Window
+Cabin Window (in planning)
